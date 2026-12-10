@@ -1,17 +1,10 @@
 // Private: the /admin page reads and saves stock counts here. Needs ADMIN_PASSWORD set in Netlify.
-import { timingSafeEqual } from "node:crypto";
 import { readStock, writeStock, json } from "../lib/stock.mjs";
-
-const ok = (given) => {
-  const real = process.env.ADMIN_PASSWORD || "";
-  if (!real || !given) return false;
-  const a = Buffer.from(String(given)), b = Buffer.from(real);
-  return a.length === b.length && timingSafeEqual(a, b);
-};
+import { checkPassword as ok } from "../lib/auth.mjs";
 
 export default async (req) => {
   if (!process.env.ADMIN_PASSWORD) return json({ error: "ADMIN_PASSWORD is not set in Netlify yet" }, 500);
-  if (!ok(req.headers.get("x-admin-password"))) return json({ error: "Wrong password" }, 401);
+  if (!ok(req)) return json({ error: "Wrong password" }, 401);
   if (req.method === "GET") return json({ counts: await readStock() });
   if (req.method === "POST") {
     let body;

@@ -8,6 +8,6 @@ Website for eiresports.ie.
 
 ## Stock
 
-- Private stock page: `/admin` (password = `ADMIN_PASSWORD` in Netlify).
+- Private dashboard (sales, orders to post, stock, record in-person sales): `/admin` (password = `ADMIN_PASSWORD` in Netlify).
 - Counts are stored in Netlify Blobs, per product, colour and size. Blank = not counted (stays on sale). 0 = sold out on the site.
 - `netlify/functions/stripe-webhook.mjs` takes sold items off after each paid order. Needs `STRIPE_WEBHOOK_SECRET` in Netlify and a Stripe webhook for `checkout.session.completed` pointing at `/.netlify/functions/stripe-webhook`.

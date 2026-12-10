@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Eire Sports stock</title>
+<title>Eire Sports dashboard</title>
 <link rel="icon" href="images/icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -32,10 +32,31 @@ td.out input{border-color:var(--red)}
 .msg{font-weight:600}.msg.err{color:var(--red)}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 [hidden]{display:none!important}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.tabs button{min-height:44px;background:none;border:0;color:#fff;font:600 16px "Fira Sans",sans-serif;padding:8px 12px;border-radius:6px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--green);color:#0b0f0d}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.kpi{background:var(--card);border-radius:12px;padding:16px}
+.kpi b{display:block;font-size:clamp(28px,5vw,38px);font-weight:900;line-height:1.1;white-space:nowrap}
+.kpi span{color:var(--soft);font-size:15px}
+.rows{display:grid;gap:6px;margin-top:8px}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.r i{display:block;height:10px;background:var(--green);border-radius:5px;margin-top:4px}
+.order{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}
+.order header{all:unset;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:800}
+.order ul{margin:8px 0;padding-left:1.2em}.order small{color:var(--soft)}
+.pill{font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--card);margin-left:6px}
+.low{color:var(--red);font-weight:600}
+.form{display:grid;gap:10px;max-width:640px}
+.line{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) 70px 90px 44px;gap:6px;align-items:center}
+select{font:16px "Fira Sans",sans-serif;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.line input{width:100%}
+@media(max-width:640px){.line{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tabs{margin-left:0}}
 </style>
 </head>
 <body>
-<header><img src="images/logo.png" alt="Eire Sports"><h1>Stock</h1></header>
+<header><img src="images/logo.png" alt="Eire Sports"><h1>Dashboard</h1>
+  <nav class="tabs" id="tabs" hidden><button data-t="overview" aria-pressed="true">Overview</button><button data-t="orders">Orders</button><button data-t="stock">Stock</button><button data-t="record">Record a sale</button></nav></header>
 <main>
   <form class="login" id="login">
     <h2>Sign in</h2>
@@ -45,7 +66,30 @@ td.out input{border-color:var(--red)}
     <p class="msg err" id="loginMsg" role="alert"></p>
   </form>
 
+  <section id="overview" hidden>
+    <p id="warn" class="msg err"></p>
+    <div class="kpis" id="kpis"></div>
+    <h2>Best sellers this month</h2><div class="rows" id="best"></div>
+    <h2>Running low</h2><div id="lowList"></div>
+  </section>
+  <section id="orders" hidden>
+    <h2>Orders</h2><p>Newest first. Online orders come from Stripe; in-person sales are the ones you record here.</p>
+    <div id="orderList"></div>
+  </section>
+  <section id="record" hidden>
+    <h2>Record a sale</h2>
+    <p>For sales outside the website, like match days or club orders. It's added to your sales and taken off stock.</p>
+    <form class="form" id="recForm">
+      <input id="recName" placeholder="Customer or club (optional)" aria-label="Customer or club">
+      <div id="lines"></div>
+      <button class="btn alt" type="button" id="addLine">Add another item</button>
+      <input id="recNote" placeholder="Note (optional)" aria-label="Note">
+      <button class="btn" type="submit">Save sale</button>
+      <p class="msg" id="recMsg" role="status"></p>
+    </form>
+  </section>
   <section id="app" hidden>
+    <h2>Stock</h2>
     <p>Type how many you have of each colour and size. Sales take stock off automatically. At 0 the site shows it as sold out. Leave a box blank to not count that item (it stays on sale).</p>
     <div class="tools">
       <input type="number" min="0" id="fillN" placeholder="e.g. 20" aria-label="Number to fill blanks with">
@@ -64,7 +108,59 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const API = "/.netlify/functions/admin-stock";
 let pw = ""; try { pw = sessionStorage.getItem("eire-admin") || ""; } catch (e) {}
-let products = [], counts = {}, dirty = false;
+let products = [], counts = {}, dirty = false, orders = [], tab = "overview";
+const money = n => "€" + Number(n).toFixed(2).replace(/\.00$/, "");
+const SECTIONS = { overview: "overview", orders: "orders", stock: "app", record: "record" };
+function show(t){
+  tab = t;
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+  for (const [k, id] of Object.entries(SECTIONS)) $(id).hidden = k !== t;
+  $("bar").hidden = t !== "stock";
+}
+async function apiSales(method, body){
+  const r = await fetch("/.netlify/functions/admin-sales", { method, headers: { "x-admin-password": pw, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(d.error || "Something went wrong");
+  return d;
+}
+function drawSales(){
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), month = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const sum = (from) => orders.filter(o => o.at >= from).reduce((a, o) => a + o.total, 0);
+  const cnt = (from) => orders.filter(o => o.at >= from).length;
+  const units = orders.filter(o => o.at >= month).reduce((a, o) => a + o.items.reduce((x, i) => x + i.qty, 0), 0);
+  $("kpis").innerHTML = [[money(sum(today)), `Today, ${cnt(today)} order${cnt(today) === 1 ? "" : "s"}`], [money(sum(month)), `This month, ${cnt(month)} orders`], [units, "Items sold this month"], [money(sum(0)), "All time"]]
+    .map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+  const tally = {};
+  orders.filter(o => o.at >= month).forEach(o => o.items.forEach(i => { const k = [i.name.split(" (")[0], i.colour].filter(Boolean).join(", "); tally[k] = (tally[k] || 0) + i.qty; }));
+  const best = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 8), top = best[0]?.[1] || 1;
+  $("best").innerHTML = best.length ? best.map(([k, n]) => `<div class="r"><div>${esc(k)}<i style="width:${(n / top) * 100}%"></i></div><b>${n}</b></div>`).join("") : `<p>No sales yet this month.</p>`;
+  const low = Object.entries(counts).filter(([, v]) => v <= 3).sort((a, b) => a[1] - b[1]);
+  $("lowList").innerHTML = low.length ? `<div class="rows">${low.map(([k, v]) => { const [id, c, s] = k.split("|"); const p = products.find(x => x.id === id); return `<div class="r"><span>${esc((p ? p.name : id) + ", " + c + ", " + s)}</span><span class="${v === 0 ? "low" : ""}">${v === 0 ? "Sold out" : v + " left"}</span></div>`; }).join("")}</div>`
+    : `<p>Nothing is running low${Object.keys(counts).length ? "" : " (add your counts in the Stock tab)"}.</p>`;
+  $("orderList").innerHTML = orders.length ? orders.map(o => {
+    const a = o.address, addr = a ? [a.line1, a.line2, a.city, a.state, a.postal_code, a.country].filter(Boolean).join(", ") : "";
+    return `<article class="order"><header><span>${esc(o.name || "No name")}<span class="pill">${esc(o.source)}</span></span><span>${money(o.total)}</span></header>
+      <small>${esc(new Date(o.at).toLocaleString("en-IE", { dateStyle: "medium", timeStyle: "short" }))}${o.email ? " · " + esc(o.email) : ""}${o.phone ? " · " + esc(o.phone) : ""}</small>
+      <ul>${o.items.map(i => `<li>${i.qty} × ${esc(i.name)}${i.name.includes("(") ? "" : [i.colour, i.size].filter(Boolean).map(x => ", " + esc(x)).join("")}</li>`).join("")}</ul>
+      ${addr ? `<small>Post to: ${esc(addr)}</small><br>` : ""}${o.discount ? `<small>Discount: ${money(o.discount)}</small><br>` : ""}${o.note ? `<small>${esc(o.note)}</small><br>` : ""}
+      ${o.source === "In person" ? `<button class="btn alt" type="button" data-del="${esc(o.id)}">Delete this sale</button>` : ""}</article>`;
+  }).join("") : `<p>No orders yet.</p>`;
+}
+function lineHTML(){
+  return `<div class="line">
+    <select class="lp" aria-label="Product">${products.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join("")}</select>
+    <select class="lc" aria-label="Colour"></select><select class="ls" aria-label="Size"></select>
+    <input class="lq" type="number" min="1" value="1" aria-label="Quantity"><input class="la" type="number" min="0" step="0.01" aria-label="Amount paid in euro">
+    <button class="btn alt" type="button" aria-label="Remove item" data-rm>×</button></div>`;
+}
+function fillLine(l){
+  const p = products[+l.querySelector(".lp").value];
+  l.querySelector(".lc").innerHTML = p.options.map(o => `<option>${esc(o.name)}</option>`).join("");
+  l.querySelector(".ls").innerHTML = p.sizes.map(s => `<option>${esc(s)}</option>`).join("");
+  priceLine(l);
+}
+function priceLine(l){ const p = products[+l.querySelector(".lp").value]; l.querySelector(".la").value = (p.price * Math.max(1, +l.querySelector(".lq").value || 1)).toFixed(2); }
+function addLine(){ $("lines").insertAdjacentHTML("beforeend", lineHTML()); fillLine($("lines").lastElementChild); }
 
 async function api(method, body){
   const r = await fetch(API, { method, headers: { "x-admin-password": pw, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -95,9 +191,32 @@ function setMsg(t, err){ $("msg").textContent = t; $("msg").className = "msg" + 
 async function load(){
   const [cat, st] = await Promise.all([fetch("products.json", { cache: "no-store" }).then(r => r.json()), api("GET")]);
   products = cat.products; counts = st.counts || {};
-  $("login").hidden = true; $("app").hidden = false; $("bar").hidden = false;
+  $("login").hidden = true; $("tabs").hidden = false;
   draw(); dirty = false; setMsg("Up to date");
+  if (!$("lines").children.length) addLine();
+  show(tab);
+  try { const s = await apiSales("GET"); orders = s.orders || []; $("warn").textContent = s.warning || ""; }
+  catch (err) { $("warn").textContent = err.message; }
+  drawSales();
 }
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.dataset.t); });
+$("lines").addEventListener("change", e => { const l = e.target.closest(".line"); if (e.target.matches(".lp")) fillLine(l); if (e.target.matches(".lq")) priceLine(l); });
+$("lines").addEventListener("click", e => { if (e.target.closest("[data-rm]") && $("lines").children.length > 1) e.target.closest(".line").remove(); });
+$("addLine").addEventListener("click", addLine);
+$("recForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const items = [...$("lines").children].map(l => { const p = products[+l.querySelector(".lp").value]; return { name: p.name, product: p.id, colour: l.querySelector(".lc").value, size: l.querySelector(".ls").value, qty: +l.querySelector(".lq").value || 1, amount: +l.querySelector(".la").value || 0 }; });
+  $("recMsg").textContent = "Saving…";
+  try {
+    await apiSales("POST", { name: $("recName").value, note: $("recNote").value, items });
+    $("recMsg").textContent = "Saved, and taken off stock."; $("recForm").reset(); $("lines").innerHTML = ""; addLine(); await load();
+  } catch (err) { $("recMsg").textContent = err.message; }
+});
+$("orderList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete (stock is not added back)"; return; }
+  try { await apiSales("POST", { deleteId: b.dataset.del }); await load(); } catch (err) { b.textContent = err.message; }
+});
 $("login").addEventListener("submit", async e => {
   e.preventDefault(); pw = $("pw").value;
   try { await load(); try { sessionStorage.setItem("eire-admin", pw); } catch (e) {} }
