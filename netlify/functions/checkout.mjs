@@ -1,5 +1,7 @@
+import { env } from "../lib/env.mjs";
+import catalogue from "../../products.json";
 // Secure checkout: turns the basket into a Stripe payment page.
-// Prices come from products.json on the live site, never from the shopper's browser.
+// Prices come from products.json (bundled into this function), never from the shopper's browser.
 // Needs one setting in Netlify: STRIPE_SECRET_KEY (Project configuration > Environment variables).
 import { readStock, variantKey } from "../lib/stock.mjs";
 
@@ -8,13 +10,12 @@ export default async (req) => {
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key = env("STRIPE_SECRET_KEY");
   if (!key) return json({ error: "Payments are not set up yet" }, 500);
 
-  const site = process.env.URL || new URL(req.url).origin;
-  let catalogue, items;
+  const site = env("URL") || new URL(req.url).origin;
+  let items;
   try {
-    catalogue = await (await fetch(`${site}/products.json`)).json();
     ({ items } = await req.json());
   } catch {
     return json({ error: "Bad request" }, 400);

@@ -1,3 +1,4 @@
+import { env } from "../lib/env.mjs";
 // Private: the /admin dashboard reads orders here.
 // GET  -> paid Stripe orders (latest 100) plus sales recorded by hand.
 // POST -> record a sale made in person (match day, club order): saves it and takes it off stock.
@@ -5,7 +6,7 @@ import { checkPassword } from "../lib/auth.mjs";
 import { readStock, writeStock, store, variantKey, json } from "../lib/stock.mjs";
 
 async function stripeOrders() {
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key = env("STRIPE_SECRET_KEY");
   if (!key) return { orders: [], warning: "Stripe key not set" };
   const r = await fetch(
     "https://api.stripe.com/v1/checkout/sessions?status=complete&limit=100&expand[]=data.line_items&expand[]=data.line_items.data.price.product",
@@ -41,7 +42,7 @@ async function stripeOrders() {
 }
 
 export default async (req) => {
-  if (!process.env.ADMIN_PASSWORD) return json({ error: "ADMIN_PASSWORD is not set in Netlify yet" }, 500);
+  if (!env("ADMIN_PASSWORD")) return json({ error: "ADMIN_PASSWORD is not set in Netlify yet" }, 500);
   if (!checkPassword(req)) return json({ error: "Wrong password" }, 401);
   const st = store();
 

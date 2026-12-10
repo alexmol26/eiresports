@@ -1,3 +1,4 @@
+import { env } from "../lib/env.mjs";
 // Stripe calls this after every successful payment. It takes the sold items off the stock counts.
 // Needs STRIPE_WEBHOOK_SECRET (from Stripe > Developers > Webhooks) and STRIPE_SECRET_KEY in Netlify.
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -15,7 +16,7 @@ function verify(payload, header, secret) {
 
 export default async (req) => {
   const payload = await req.text();
-  if (!verify(payload, req.headers.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET)) return json({ error: "Bad signature" }, 400);
+  if (!verify(payload, req.headers.get("stripe-signature"), env("STRIPE_WEBHOOK_SECRET"))) return json({ error: "Bad signature" }, 400);
   const event = JSON.parse(payload);
   if (event.type !== "checkout.session.completed") return json({ ignored: event.type });
   const session = event.data.object;
@@ -26,7 +27,7 @@ export default async (req) => {
 
   const r = await fetch(
     `https://api.stripe.com/v1/checkout/sessions/${session.id}/line_items?limit=100&expand[]=data.price.product`,
-    { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }
+    { headers: { Authorization: `Bearer ${env("STRIPE_SECRET_KEY")}` } }
   );
   if (!r.ok) return json({ error: "Could not read order" }, 502);
   const items = (await r.json()).data;
