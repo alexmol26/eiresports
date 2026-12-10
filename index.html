@@ -60,6 +60,10 @@ nav a:hover{background:#1d2420}
 .card.feature{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
 .pic{aspect-ratio:4/5;background:#222;position:relative}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}
+.th{width:52px;height:52px;padding:0;border:2px solid #fff;border-radius:8px;overflow:hidden;cursor:pointer;background:#222;opacity:.75}
+.th[aria-pressed=true]{opacity:1;border-color:var(--green)}
+.th img{width:100%;height:100%;object-fit:cover}
 .tag{position:absolute;top:12px;left:12px;background:var(--green);color:var(--black);font-weight:800;font-size:14px;padding:3px 10px;border-radius:999px}
 .body{padding:20px;display:flex;flex-direction:column;gap:12px;flex:1}
 .body p{margin:0;color:var(--soft)}
@@ -271,7 +275,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const money = n => "€" + Number(n).toFixed(2).replace(/\.00$/, "");
 const $ = id => document.getElementById(id);
 const grid = $("grid"), filters = $("filters");
-let PRODUCTS = [], current = "All", picked = [], sized = [], justAdded = -1, soldSet = new Set();
+let PRODUCTS = [], current = "All", picked = [], sized = [], viewed = [], justAdded = -1, soldSet = new Set();
 const isOut = (p, o, size) => soldSet.has(`${p.id}|${o.name}|${size}`);
 let basket = [];
 try { basket = JSON.parse(localStorage.getItem("eire-basket") || "[]"); } catch (e) {}
@@ -288,7 +292,8 @@ function card(p, i){
   else if (chosenSize && isOut(p, o, chosenSize)) action = `<span class="btn" aria-disabled="true">Sold out in this size</span>`;
   else action = `<button type="button" class="btn add">Add to basket</button>`;
   return `<article class="card${p.feature ? " feature" : ""}" data-i="${i}">
-    <div class="pic"><img src="images/${esc(o.photo)}" alt="${esc(p.name + ", " + o.name)}" loading="lazy">
+    <div class="pic"><img src="images/${esc((o.photos || [])[viewed[i]] || o.photo)}" alt="${esc(p.name + ", " + o.name)}" loading="lazy">
+      ${o.photos && o.photos.length > 1 ? `<div class="thumbs">${o.photos.map((ph, n) => `<button type="button" class="th" data-v="${n}" aria-pressed="${n === (viewed[i] || 0)}" aria-label="Photo ${n + 1}"><img src="images/${esc(ph)}" alt=""></button>`).join("")}</div>` : ""}
       ${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}</div>
     <div class="body">
       <h3>${esc(p.name)}</h3>
@@ -331,8 +336,10 @@ filters.addEventListener("click", e => { const b = e.target.closest("button"); i
 grid.addEventListener("click", e => {
   const c = e.target.closest(".card"); if (!c) return;
   const i = +c.dataset.i, p = PRODUCTS[i];
+  const th = e.target.closest(".th");
+  if (th) { viewed[i] = +th.dataset.v; render(); grid.querySelector(`.card[data-i="${i}"] .th[data-v="${th.dataset.v}"]`)?.focus(); return; }
   const sw = e.target.closest(".sw"), sz = e.target.closest(".sz"), add = e.target.closest(".add");
-  if (sw) { picked[i] = +sw.dataset.j; justAdded = -1; render(); grid.querySelector(`.card[data-i="${i}"] .sw[data-j="${sw.dataset.j}"]`)?.focus(); }
+  if (sw) { picked[i] = +sw.dataset.j; viewed[i] = 0; justAdded = -1; render(); grid.querySelector(`.card[data-i="${i}"] .sw[data-j="${sw.dataset.j}"]`)?.focus(); }
   else if (sz) { sized[i] = +sz.dataset.k; justAdded = -1; render(); grid.querySelector(`.card[data-i="${i}"] .sz[data-k="${sz.dataset.k}"]`)?.focus(); }
   else if (add) {
     const size = p.sizes.length === 1 ? p.sizes[0] : p.sizes[sized[i]];
@@ -385,7 +392,7 @@ $("enq").addEventListener("submit", async e => {
 if (location.hash === "#thanks") { basket = []; save(); $("thanks").hidden = false; }
 const stockReq = fetch("/.netlify/functions/stock").then(r => r.ok ? r.json() : { soldOut: [] }).catch(() => ({ soldOut: [] }));
 Promise.all([fetch("products.json").then(r => r.json()), stockReq]).then(([d, st]) => {
-  PRODUCTS = d.products; picked = PRODUCTS.map(() => 0); sized = PRODUCTS.map(() => -1);
+  PRODUCTS = d.products; picked = PRODUCTS.map(() => 0); viewed = PRODUCTS.map(() => 0); sized = PRODUCTS.map(() => -1);
   soldSet = new Set(Array.isArray(st.soldOut) ? st.soldOut : []);
   render(); renderBag();
 }).catch(() => { grid.innerHTML = `<p>Products could not load. Please refresh the page.</p>`; });

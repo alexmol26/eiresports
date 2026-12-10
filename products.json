@@ -150,8 +150,12 @@
    "options": [
     {
      "name": "Yellow",
-     "photo": "sliotars-yellow.jpg",
-     "c1": "#f2e00b"
+     "photo": "sliotar-eire.jpg",
+     "c1": "#f2e00b",
+     "photos": [
+      "sliotar-eire.jpg",
+      "sliotar-clg.jpg"
+     ]
     }
    ]
   },
