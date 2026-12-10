@@ -43,18 +43,18 @@
    "options": [
     {
      "name": "Green and gold",
-     "photo": "socks-green-gold.jpg",
+     "photo": "socks-green-gold-v2.jpg",
      "c1": "#1fae4b",
      "c2": "#f2b705"
     },
     {
      "name": "Green",
-     "photo": "socks-green.jpg",
+     "photo": "socks-green-v2.jpg",
      "c1": "#1fae4b"
     },
     {
      "name": "Green hoops",
-     "photo": "socks-green-hoops.jpg",
+     "photo": "socks-green-hoops-v2.jpg",
      "c1": "#1fae4b",
      "c2": "#ffffff"
     },
@@ -66,23 +66,23 @@
     },
     {
      "name": "Maroon",
-     "photo": "socks-maroon.jpg",
+     "photo": "socks-maroon-v2.jpg",
      "c1": "#7a2638"
     },
     {
      "name": "Red",
-     "photo": "socks-red.jpg",
+     "photo": "socks-red-v2.jpg",
      "c1": "#d0161b"
     },
     {
      "name": "Blue and gold hoops",
-     "photo": "socks-blue-gold-hoops.jpg",
+     "photo": "socks-blue-gold-hoops-v2.jpg",
      "c1": "#1c3fa8",
      "c2": "#f2a900"
     },
     {
      "name": "Royal blue",
-     "photo": "socks-royal-blue.jpg",
+     "photo": "socks-royal-blue-v2.jpg",
      "c1": "#1846e0"
     },
     {
@@ -92,18 +92,18 @@
     },
     {
      "name": "Black",
-     "photo": "socks-black.jpg",
+     "photo": "socks-black-v2.jpg",
      "c1": "#2b2f2d"
     },
     {
      "name": "Black hoops",
-     "photo": "socks-black-hoops.jpg",
+     "photo": "socks-black-hoops-v2.jpg",
      "c1": "#111111",
      "c2": "#ffffff"
     },
     {
      "name": "White with shamrock",
-     "photo": "socks-white.jpg",
+     "photo": "socks-white-v2.jpg",
      "c1": "#ffffff"
     }
    ]
