@@ -1,6 +1,7 @@
 // Secure checkout: turns the basket into a Stripe payment page.
 // Prices come from products.json on the live site, never from the shopper's browser.
-// Needs one setting in Netlify: STRIPE_SECRET_KEY (Site configuration > Environment variables).
+// Needs one setting in Netlify: STRIPE_SECRET_KEY (Project configuration > Environment variables).
+import { readStock, variantKey } from "../lib/stock.mjs";
 
 export default async (req) => {
   const json = (body, status = 200) =>
@@ -21,6 +22,8 @@ export default async (req) => {
   if (!Array.isArray(items) || !items.length || items.length > 30) return json({ error: "Basket is empty" }, 400);
 
   const { products, settings } = catalogue;
+  let stock = {};
+  try { stock = await readStock(); } catch {}
   const f = new URLSearchParams();
   let subtotal = 0;
   try {
@@ -29,6 +32,8 @@ export default async (req) => {
     const o = p && p.options[it.option];
     const qty = Math.floor(Number(it.qty));
     if (!p || p.soldOut || !o || !p.sizes.includes(it.size) || !(qty >= 1 && qty <= 20)) throw new Error("bad item");
+    const k = variantKey(p.id, o.name, it.size);
+    if (k in stock && Number(stock[k]) < qty) throw new Error("not enough stock");
     const label = [p.options.length > 1 ? o.name : "", it.size].filter(Boolean).join(", ");
     const pre = `line_items[${n}]`;
     f.append(`${pre}[quantity]`, qty);

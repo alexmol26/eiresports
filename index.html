@@ -80,6 +80,7 @@ nav a:hover{background:#1d2420}
 .bag b{display:inline-block;min-width:22px;margin-left:6px;background:var(--black);color:#fff;border-radius:999px;padding:0 6px;font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:44px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;font:600 15px "Fira Sans",sans-serif;cursor:pointer;white-space:nowrap}
+.chips button[data-out]{text-decoration:line-through;color:var(--soft);opacity:.7}
 .chips button[aria-pressed=true]{border-color:var(--green);background:light-dark(#e6f7ee,#12301f)}
 .added{font-size:15px;color:var(--green);font-weight:600;min-height:1.4em}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20}
@@ -229,7 +230,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const money = n => "€" + Number(n).toFixed(2).replace(/\.00$/, "");
 const $ = id => document.getElementById(id);
 const grid = $("grid"), filters = $("filters");
-let PRODUCTS = [], current = "All", picked = [], sized = [], justAdded = -1;
+let PRODUCTS = [], current = "All", picked = [], sized = [], justAdded = -1, soldSet = new Set();
+const isOut = (p, o, size) => soldSet.has(`${p.id}|${o.name}|${size}`);
 let basket = [];
 try { basket = JSON.parse(localStorage.getItem("eire-basket") || "[]"); } catch (e) {}
 const save = () => { try { localStorage.setItem("eire-basket", JSON.stringify(basket)); } catch (e) {} };
@@ -240,7 +242,9 @@ function card(p, i){
   const sz = sized[i];
   const one = p.sizes.length === 1;
   let action;
-  if (p.soldOut) action = `<span class="btn" aria-disabled="true">Out of stock</span>`;
+  const chosenSize = one ? p.sizes[0] : p.sizes[sz];
+  if (p.soldOut || (one && isOut(p, o, p.sizes[0]))) action = `<span class="btn" aria-disabled="true">Out of stock</span>`;
+  else if (chosenSize && isOut(p, o, chosenSize)) action = `<span class="btn" aria-disabled="true">Sold out in this size</span>`;
   else action = `<button type="button" class="btn add">Add to basket</button>`;
   return `<article class="card${p.feature ? " feature" : ""}" data-i="${i}">
     <div class="pic"><img src="images/${esc(o.photo)}" alt="${esc(p.name + ", " + o.name)}" loading="lazy">
@@ -252,7 +256,7 @@ function card(p, i){
         <div class="swatches">${p.options.map((x, j) => `<button type="button" class="sw" style="--c1:${esc(x.c1)};${x.c2 ? `--c2:${esc(x.c2)}` : ""}" aria-pressed="${j === picked[i]}" aria-label="${esc(x.name)}" title="${esc(x.name)}" data-j="${j}"></button>`).join("")}</div>` : ""}
       <span class="lbl">${one ? "Size" : "Choose a size"}</span>
       ${one ? `<div class="sizes"><span>${esc(p.sizes[0])}</span></div>`
-            : `<div class="chips">${p.sizes.map((x, k) => `<button type="button" class="sz" data-k="${k}" aria-pressed="${k === sz}">${esc(x)}</button>`).join("")}</div>`}
+            : `<div class="chips">${p.sizes.map((x, k) => `<button type="button" class="sz" data-k="${k}" aria-pressed="${k === sz}"${isOut(p, o, x) ? ` data-out="1" aria-label="${esc(x)}, sold out"` : ""}>${esc(x)}</button>`).join("")}</div>`}
       <div class="row"><span class="price">${money(p.price)}</span>${action}</div>
       <div class="added" role="status">${justAdded === i ? "Added to your basket" : ""}</div>
     </div>
@@ -264,7 +268,7 @@ function render(){
   grid.innerHTML = PRODUCTS.map((p, i) => (current === "All" || p.cat === current) ? card(p, i) : "").join("");
 }
 function renderBag(){
-  basket = basket.filter(b => { const p = byId(b.id); return p && !p.soldOut && p.options[b.o] && p.sizes.includes(b.size); });
+  basket = basket.filter(b => { const p = byId(b.id); return p && !p.soldOut && p.options[b.o] && p.sizes.includes(b.size) && !isOut(p, p.options[b.o], b.size); });
   const n = basket.reduce((a, b) => a + b.qty, 0);
   $("bagCount").textContent = n;
   const sub = basket.reduce((a, b) => a + byId(b.id).price * b.qty, 0);
@@ -315,18 +319,20 @@ $("checkout").addEventListener("click", async () => {
   try {
     const r = await fetch("/.netlify/functions/checkout", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ items: basket.map(b => ({ id: b.id, option: b.o, size: b.size, qty: b.qty })) }) });
-    const d = await r.json();
-    if (!r.ok || !d.url) throw new Error(d.error || "Checkout is not available");
-    location.href = d.url;
+    let d = null; try { d = await r.json(); } catch (e) {}
+    if (r.ok && d && d.url) { location.href = d.url; return; }
+    msg.textContent = d && d.error ? d.error + ". Please check your basket." : "Checkout isn't switched on yet. It starts working once the shop is live online.";
   } catch (err) {
-    msg.textContent = "Checkout isn't switched on yet. It starts working once the shop is live online.";
-    btn.disabled = false;
+    msg.textContent = "Couldn't reach checkout. Please check your connection and try again.";
   }
+  btn.disabled = false;
 });
 
 if (location.hash === "#thanks") { basket = []; save(); $("thanks").hidden = false; }
-fetch("products.json").then(r => r.json()).then(d => {
+const stockReq = fetch("/.netlify/functions/stock").then(r => r.ok ? r.json() : { soldOut: [] }).catch(() => ({ soldOut: [] }));
+Promise.all([fetch("products.json").then(r => r.json()), stockReq]).then(([d, st]) => {
   PRODUCTS = d.products; picked = PRODUCTS.map(() => 0); sized = PRODUCTS.map(() => -1);
+  soldSet = new Set(Array.isArray(st.soldOut) ? st.soldOut : []);
   render(); renderBag();
 }).catch(() => { grid.innerHTML = `<p>Products could not load. Please refresh the page.</p>`; });
 $("yr").textContent = new Date().getFullYear();

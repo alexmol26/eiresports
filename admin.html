@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Eire Sports stock</title>
+<link rel="icon" href="images/icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f0d);--ink:light-dark(#0b0f0d,#f3f5f4);--soft:light-dark(#4d5752,#a8b3ad);--green:#2fbf71;--card:light-dark(#f3f5f4,#141a17);--line:light-dark(#dde3e0,#242c28);--red:#d0342c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Fira Sans",system-ui,sans-serif}
+header{background:#0b0f0d;color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header img{height:40px}header h1{font-size:24px;margin:0;font-weight:900}
+main{max-width:1000px;margin:0 auto;padding:24px max(4vw,16px) 120px}
+h2{font-weight:900;font-size:26px;margin:32px 0 8px}
+p{color:var(--soft)}
+input{font:16px "Fira Sans",sans-serif;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.btn{min-height:44px;padding:10px 20px;border:0;border-radius:8px;background:var(--green);color:#0b0f0d;font:800 16px "Fira Sans",sans-serif;cursor:pointer}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.login{max-width:380px;margin:60px auto;display:grid;gap:12px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:var(--card);font-size:14px}
+td input{width:80px;text-align:right}
+td.out input{border-color:var(--red)}
+.tot{font-weight:800;text-align:right}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px max(4vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.msg{font-weight:600}.msg.err{color:var(--red)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="images/logo.png" alt="Eire Sports"><h1>Stock</h1></header>
+<main>
+  <form class="login" id="login">
+    <h2>Sign in</h2>
+    <p>Enter the stock password you set in Netlify (ADMIN_PASSWORD).</p>
+    <input type="password" id="pw" autocomplete="current-password" aria-label="Password" required>
+    <button class="btn" type="submit">Open stock</button>
+    <p class="msg err" id="loginMsg" role="alert"></p>
+  </form>
+
+  <section id="app" hidden>
+    <p>Type how many you have of each colour and size. Sales take stock off automatically. At 0 the site shows it as sold out. Leave a box blank to not count that item (it stays on sale).</p>
+    <div class="tools">
+      <input type="number" min="0" id="fillN" placeholder="e.g. 20" aria-label="Number to fill blanks with">
+      <button class="btn alt" type="button" id="fill">Fill blank boxes with this number</button>
+    </div>
+    <div id="tables"></div>
+  </section>
+</main>
+<div class="bar" id="bar" hidden>
+  <span class="msg" id="msg" role="status"></span>
+  <span class="tools"><button class="btn alt" type="button" id="reload">Refresh</button><button class="btn" type="button" id="save">Save changes</button></span>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const API = "/.netlify/functions/admin-stock";
+let pw = ""; try { pw = sessionStorage.getItem("eire-admin") || ""; } catch (e) {}
+let products = [], counts = {}, dirty = false;
+
+async function api(method, body){
+  const r = await fetch(API, { method, headers: { "x-admin-password": pw, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) throw Object.assign(new Error(d.error || "Something went wrong"), { status: r.status });
+  return d;
+}
+function draw(){
+  $("tables").innerHTML = products.map(p => {
+    const rows = p.options.map(o => {
+      let sum = 0, counted = false;
+      const cells = p.sizes.map(s => {
+        const k = `${p.id}|${o.name}|${s}`, v = counts[k];
+        if (v !== undefined) { sum += Number(v); counted = true; }
+        return `<td class="${v === 0 ? "out" : ""}"><input type="number" min="0" inputmode="numeric" data-k="${esc(k)}" value="${v ?? ""}" aria-label="${esc(o.name + ", " + s)}"></td>`;
+      }).join("");
+      return `<tr><td>${esc(o.name)}</td>${cells}<td class="tot">${counted ? sum : "–"}</td></tr>`;
+    }).join("");
+    return `<h2>${esc(p.name)}</h2><div class="scroll"><table><thead><tr><th>Colour</th>${p.sizes.map(s => `<th>${esc(s)}</th>`).join("")}<th class="tot">Total</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }).join("");
+}
+function collect(){
+  const out = {};
+  document.querySelectorAll("#tables input").forEach(i => { if (i.value !== "") out[i.dataset.k] = Math.max(0, Math.floor(+i.value)); });
+  return out;
+}
+function setMsg(t, err){ $("msg").textContent = t; $("msg").className = "msg" + (err ? " err" : ""); }
+async function load(){
+  const [cat, st] = await Promise.all([fetch("products.json", { cache: "no-store" }).then(r => r.json()), api("GET")]);
+  products = cat.products; counts = st.counts || {};
+  $("login").hidden = true; $("app").hidden = false; $("bar").hidden = false;
+  draw(); dirty = false; setMsg("Up to date");
+}
+$("login").addEventListener("submit", async e => {
+  e.preventDefault(); pw = $("pw").value;
+  try { await load(); try { sessionStorage.setItem("eire-admin", pw); } catch (e) {} }
+  catch (err) { $("loginMsg").textContent = err.message; }
+});
+$("tables").addEventListener("input", () => { dirty = true; setMsg("Unsaved changes"); });
+$("fill").addEventListener("click", () => {
+  const n = $("fillN").value; if (n === "") return;
+  document.querySelectorAll("#tables input").forEach(i => { if (i.value === "") i.value = Math.max(0, Math.floor(+n)); });
+  dirty = true; setMsg("Unsaved changes");
+});
+$("save").addEventListener("click", async () => {
+  setMsg("Saving…");
+  try { const d = await api("POST", { counts: collect() }); counts = d.counts; draw(); dirty = false; setMsg("Saved. The shop is updated."); }
+  catch (err) { setMsg(err.message, true); }
+});
+$("reload").addEventListener("click", () => { if (!dirty || confirmLeave()) load().catch(err => setMsg(err.message, true)); });
+function confirmLeave(){ setMsg("You have unsaved changes. Save first, or tap Refresh again to discard them.", true); dirty = false; return false; }
+window.addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+if (pw) load().catch(() => { $("login").hidden = false; });
+}
+</script>
+</body>
+</html>
