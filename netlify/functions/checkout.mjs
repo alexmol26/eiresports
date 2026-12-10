@@ -1,0 +1,80 @@
+// Secure checkout: turns the basket into a Stripe payment page.
+// Prices come from products.json on the live site, never from the shopper's browser.
+// Needs one setting in Netlify: STRIPE_SECRET_KEY (Site configuration > Environment variables).
+
+export default async (req) => {
+  const json = (body, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+  if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) return json({ error: "Payments are not set up yet" }, 500);
+
+  const site = process.env.URL || new URL(req.url).origin;
+  let catalogue, items;
+  try {
+    catalogue = await (await fetch(`${site}/products.json`)).json();
+    ({ items } = await req.json());
+  } catch {
+    return json({ error: "Bad request" }, 400);
+  }
+  if (!Array.isArray(items) || !items.length || items.length > 30) return json({ error: "Basket is empty" }, 400);
+
+  const { products, settings } = catalogue;
+  const f = new URLSearchParams();
+  let subtotal = 0;
+  try {
+  items.forEach((it, n) => {
+    const p = products.find((x) => x.id === it.id);
+    const o = p && p.options[it.option];
+    const qty = Math.floor(Number(it.qty));
+    if (!p || p.soldOut || !o || !p.sizes.includes(it.size) || !(qty >= 1 && qty <= 20)) throw new Error("bad item");
+    const label = [p.options.length > 1 ? o.name : "", it.size].filter(Boolean).join(", ");
+    const pre = `line_items[${n}]`;
+    f.append(`${pre}[quantity]`, qty);
+    f.append(`${pre}[price_data][currency]`, settings.currency);
+    f.append(`${pre}[price_data][unit_amount]`, Math.round(p.price * 100));
+    f.append(`${pre}[price_data][product_data][name]`, `${p.name} (${label})`);
+    f.append(`${pre}[price_data][product_data][images][0]`, `${site}/images/${o.photo}`);
+    f.append(`${pre}[price_data][product_data][metadata][product]`, p.id);
+    f.append(`${pre}[price_data][product_data][metadata][colour]`, o.name);
+    f.append(`${pre}[price_data][product_data][metadata][size]`, it.size);
+    subtotal += p.price * qty;
+  });
+  } catch {
+    return json({ error: "Something in the basket is no longer available" }, 400);
+  }
+
+  const s = settings.shipping;
+  const ieFree = subtotal >= s.freeIrelandOver;
+  const rates = [
+    [ieFree ? "Ireland (free over €" + s.freeIrelandOver + ")" : "Ireland", ieFree ? 0 : s.ireland, 2, 3],
+    ["UK and Europe", s.ukEurope, 5, 8],
+  ];
+  rates.forEach(([name, amount, min, max], n) => {
+    const pre = `shipping_options[${n}][shipping_rate_data]`;
+    f.append(`${pre}[type]`, "fixed_amount");
+    f.append(`${pre}[display_name]`, name);
+    f.append(`${pre}[fixed_amount][amount]`, Math.round(amount * 100));
+    f.append(`${pre}[fixed_amount][currency]`, settings.currency);
+    f.append(`${pre}[delivery_estimate][minimum][unit]`, "business_day");
+    f.append(`${pre}[delivery_estimate][minimum][value]`, min);
+    f.append(`${pre}[delivery_estimate][maximum][unit]`, "business_day");
+    f.append(`${pre}[delivery_estimate][maximum][value]`, max);
+  });
+  settings.countries.forEach((c, n) => f.append(`shipping_address_collection[allowed_countries][${n}]`, c));
+  f.append("mode", "payment");
+  f.append("allow_promotion_codes", "true");
+  f.append("phone_number_collection[enabled]", "true");
+  f.append("success_url", `${site}/#thanks`);
+  f.append("cancel_url", `${site}/#shop`);
+
+  const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: f,
+  });
+  const d = await r.json();
+  if (!r.ok) return json({ error: "Could not start checkout" }, 502);
+  return json({ url: d.url });
+};

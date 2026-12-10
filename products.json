@@ -1,0 +1,195 @@
+{
+ "_help": "Edit prices, sizes and stock here. soldOut:true shows Out of stock. Prices are in euro. The checkout reads this file, so the price here is what customers pay.",
+ "settings": {
+  "currency": "eur",
+  "shipping": {
+   "ireland": 4.5,
+   "freeIrelandOver": 40,
+   "ukEurope": 9
+  },
+  "countries": [
+   "IE",
+   "GB",
+   "FR",
+   "DE",
+   "ES",
+   "IT",
+   "NL",
+   "BE",
+   "PT",
+   "AT",
+   "DK",
+   "SE",
+   "FI",
+   "PL",
+   "LU",
+   "CZ"
+  ]
+ },
+ "products": [
+  {
+   "id": "grip-socks",
+   "name": "Eire Grip Socks",
+   "cat": "Grip socks",
+   "feature": true,
+   "price": 14,
+   "tag": "Best seller",
+   "sizes": [
+    "Small (2-5)",
+    "Medium (5-8)",
+    "Large (8-11)"
+   ],
+   "text": "Cushioned white sock with shamrock rubber grip pads on the sole and your colours on the top. Holds your foot still in the boot on any pitch.",
+   "options": [
+    {
+     "name": "Green and gold",
+     "photo": "socks-green-gold.jpg",
+     "c1": "#1fae4b",
+     "c2": "#f2b705"
+    },
+    {
+     "name": "Green",
+     "photo": "socks-green.jpg",
+     "c1": "#1fae4b"
+    },
+    {
+     "name": "Green hoops",
+     "photo": "socks-green-hoops.jpg",
+     "c1": "#1fae4b",
+     "c2": "#ffffff"
+    },
+    {
+     "name": "Green and gold hoops",
+     "photo": "socks-green-gold-hoops.jpg",
+     "c1": "#e8a317",
+     "c2": "#1fae4b"
+    },
+    {
+     "name": "Maroon",
+     "photo": "socks-maroon.jpg",
+     "c1": "#7a2638"
+    },
+    {
+     "name": "Red",
+     "photo": "socks-red.jpg",
+     "c1": "#d0161b"
+    },
+    {
+     "name": "Blue and gold hoops",
+     "photo": "socks-blue-gold-hoops.jpg",
+     "c1": "#1c3fa8",
+     "c2": "#f2a900"
+    },
+    {
+     "name": "Royal blue",
+     "photo": "socks-royal-blue.jpg",
+     "c1": "#1846e0"
+    },
+    {
+     "name": "Sky blue",
+     "photo": "socks-sky-blue.jpg",
+     "c1": "#3d8fe0"
+    },
+    {
+     "name": "Black",
+     "photo": "socks-black.jpg",
+     "c1": "#2b2f2d"
+    },
+    {
+     "name": "Black hoops",
+     "photo": "socks-black-hoops.jpg",
+     "c1": "#111111",
+     "c2": "#ffffff"
+    },
+    {
+     "name": "White with shamrock",
+     "photo": "socks-white.jpg",
+     "c1": "#ffffff"
+    }
+   ]
+  },
+  {
+   "id": "gloves",
+   "name": "Eire GAA Gloves",
+   "cat": "Gloves",
+   "price": 16,
+   "tag": "",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "text": "Camo-print Gaelic gloves with sticky palms for clean catching and a velcro wrist strap.",
+   "options": [
+    {
+     "name": "White camo",
+     "photo": "gloves-white-camo.jpg",
+     "c1": "#e9ecef",
+     "c2": "#9aa1a6"
+    },
+    {
+     "name": "Black camo",
+     "photo": "gloves-black-camo.jpg",
+     "c1": "#1b1d1e",
+     "c2": "#6c7176"
+    }
+   ]
+  },
+  {
+   "id": "sliotar",
+   "name": "Eire Sliotar",
+   "cat": "Sliotars",
+   "price": 9,
+   "tag": "",
+   "sizes": [
+    "Adult"
+   ],
+   "text": "Bright yellow sliotar with the Eire Sports shamrock. Easy to spot in the evening light.",
+   "options": [
+    {
+     "name": "Yellow",
+     "photo": "sliotars-yellow.jpg",
+     "c1": "#f2e00b"
+    }
+   ]
+  },
+  {
+   "id": "training-ball",
+   "name": "Orange Training Ball",
+   "cat": "Sliotars",
+   "price": 6,
+   "tag": "",
+   "sizes": [
+    "One size"
+   ],
+   "text": "Dimpled orange ball with the shamrock, for wall work and touch drills.",
+   "options": [
+    {
+     "name": "Orange",
+     "photo": "ball-orange.jpg",
+     "c1": "#ff6a13"
+    }
+   ]
+  },
+  {
+   "id": "training-balls-12",
+   "name": "Training Balls, bag of 12",
+   "cat": "Sliotars",
+   "price": 45,
+   "tag": "Team pack",
+   "soldOut": true,
+   "sizes": [
+    "Bag of 12"
+   ],
+   "text": "Twelve orange training balls in a carry bag. Ideal for club sessions.",
+   "options": [
+    {
+     "name": "Orange",
+     "photo": "balls-orange-bag.jpg",
+     "c1": "#ff6a13"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eire Sports</title>
+<meta name="claude:search" content="Online shop website for Eire Sports, an Irish GAA gear brand selling grip socks in many club colours, sliotars, training balls and gloves. Visitors pick a colour and size, add items to a basket and pay for the whole order by card. Black and bright green look with real product photos.">
+<meta name="description" content="Eire Sports: GAA grip socks in club colours, sliotars and gloves. Shipping across Ireland.">
+<link rel="icon" href="images/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: proud, local, straight-talking; for club players and parents
+   IDEA: the Eire Sports logo block: black ground, bright green bars, heavy white letters
+   PICTURE: a fan of real grip-sock photos on pitch grass, tilted like cards in a hand
+   COLOUR and TYPE: brand black #0b0f0d, brand green #2fbf71, white; Fira Sans 900 titles to echo the logo
+   LAYOUT: black hero and header, white shop grid with colour swatches, grey info bands, black footer */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0b0f0d);--ink:light-dark(#0b0f0d,#f3f5f4);--soft:light-dark(#4d5752,#a8b3ad);
+ --black:#0b0f0d;--green:#2fbf71;--card:light-dark(#f3f5f4,#141a17);--line:light-dark(#dde3e0,#242c28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:900;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(40px,6vw,60px)}h2{font-size:clamp(30px,4vw,42px)}h3{font-size:22px;font-weight:800}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.promo{background:var(--green);color:var(--black);text-align:center;font-weight:600;padding:8px 16px}
+header{position:sticky;top:0;z-index:5;background:var(--black);color:#fff;border-bottom:1px solid #1d2420}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:10px max(5vw,16px)}
+.logo{margin-right:auto;display:block;line-height:0}.logo img{height:46px;width:auto}
+nav{display:flex;flex-wrap:wrap;gap:2px}
+nav a{text-decoration:none;padding:10px;border-radius:6px;font-weight:600}
+nav a:hover{background:#1d2420}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 22px;border-radius:8px;border:0;
+ font:800 17px "Fira Sans",sans-serif;text-decoration:none;cursor:pointer;background:var(--green);color:var(--black)}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #fff;margin-left:8px}
+.btn:disabled,.btn[aria-disabled=true]{background:var(--line);color:var(--soft);cursor:not-allowed}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.hero{background:var(--black);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center}
+.hero h1 em{font-style:normal;color:var(--green)}
+.hero p{font-size:18px;max-width:32em;color:#c9d2cd}
+.facts{display:flex;flex-wrap:wrap;gap:8px 24px;margin:28px 0 0;padding:0;list-style:none;font-weight:600}
+.facts li::before{content:"";display:inline-block;width:14px;height:4px;background:var(--green);margin-right:8px;vertical-align:middle;box-shadow:0 -7px 0 var(--green),0 7px 0 var(--green)}
+.fan{position:relative;height:clamp(300px,40vw,460px)}
+.fan img{position:absolute;top:6%;width:44%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;border:4px solid #fff;box-shadow:0 18px 40px rgba(0,0,0,.55)}
+.fan img:nth-child(1){left:2%;transform:rotate(-9deg)}
+.fan img:nth-child(2){left:28%;top:0;z-index:2;transform:rotate(1deg)}
+.fan img:nth-child(3){left:54%;transform:rotate(9deg)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.filters button{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 16px "Fira Sans",sans-serif;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card.feature{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.pic{aspect-ratio:4/5;background:#222;position:relative}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.tag{position:absolute;top:12px;left:12px;background:var(--green);color:var(--black);font-weight:800;font-size:14px;padding:3px 10px;border-radius:999px}
+.body{padding:20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.body p{margin:0;color:var(--soft)}
+.feature .body{padding:clamp(20px,3vw,40px)}
+.feature h3{font-size:clamp(28px,3vw,38px)}
+.lbl{font-weight:600;font-size:15px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;background:var(--c1);position:relative;overflow:hidden}
+.sw::after{content:"";position:absolute;inset:50% 0 0;background:var(--c2,var(--c1))}
+.sw[aria-pressed=true]{outline:3px solid var(--green);outline-offset:2px}
+.chosen{color:var(--soft);font-size:15px}
+.sizes{display:flex;flex-wrap:wrap;gap:6px}
+.sizes span{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:14px;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:6px}
+.price{font-weight:900;font-size:30px;white-space:nowrap}
+.note{font-size:14px;color:var(--soft);margin-top:16px}
+.bag{position:relative;background:var(--green);color:var(--black);border:0;border-radius:8px;min-height:44px;padding:8px 14px;font:800 16px "Fira Sans",sans-serif;cursor:pointer}
+.bag b{display:inline-block;min-width:22px;margin-left:6px;background:var(--black);color:#fff;border-radius:999px;padding:0 6px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;font:600 15px "Fira Sans",sans-serif;cursor:pointer;white-space:nowrap}
+.chips button[aria-pressed=true]{border-color:var(--green);background:light-dark(#e6f7ee,#12301f)}
+.added{font-size:15px;color:var(--green);font-weight:600;min-height:1.4em}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);color:var(--ink);z-index:21;display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.4)}
+.drawer[hidden],.scrim[hidden]{display:none}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:var(--black);color:#fff}
+.dh h2{font-size:28px;margin:0}
+.x{background:none;border:0;color:#fff;font-size:28px;width:44px;height:44px;cursor:pointer}
+.items{flex:1;overflow-y:auto;padding:8px 20px}
+.it{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.it img{width:64px;height:80px;object-fit:cover;border-radius:6px}
+.it small{display:block;color:var(--soft)}
+.qty{display:flex;align-items:center;gap:4px;margin-top:6px}
+.qty button{width:36px;height:36px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;font-size:18px;cursor:pointer}
+.rm{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;font:14px "Fira Sans",sans-serif;padding:8px 0}
+.df{padding:16px 20px;border-top:1px solid var(--line);display:grid;gap:10px}
+.tot{display:flex;justify-content:space-between;font-weight:800;font-size:20px}
+.msg{font-size:15px;color:var(--soft);margin:0}
+.thanks{background:var(--green);color:var(--black);padding:20px max(5vw,16px);font-weight:600;text-align:center}
+.thanks[hidden]{display:none}
+.empty{color:var(--soft);padding:24px 0}
+.alt{background:var(--card)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:28px}
+.cols ul{padding-left:1.2em;margin:.4em 0}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+td:last-child,th:last-child{text-align:right;white-space:nowrap}
+footer{background:var(--black);color:#c9d2cd}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+footer img{height:40px;width:auto}
+@media(max-width:800px){.hero .wrap,.card.feature{grid-template-columns:minmax(0,1fr)}.fan{order:-1}}
+@media(max-width:600px){nav a{padding:8px 6px}.btn.ghost{margin:8px 0 0}.logo img{height:38px}}
+</style>
+</head>
+<body>
+<div class="promo">Use code <strong>EIRE10</strong> at checkout for 10% off</div>
+<header><div class="wrap">
+  <a class="logo" href="#top"><img src="images/logo.png" alt="Eire Sports" width="95" height="46"></a>
+  <nav aria-label="Main">
+    <a href="#shop">Shop</a><a href="#sizes">Sizes</a><a href="#about">About</a><a href="#shipping">Shipping</a><a href="#contact">Contact</a>
+  </nav>
+  <button type="button" class="bag" id="bagBtn" aria-haspopup="dialog">Basket<b id="bagCount">0</b></button>
+</div></header>
+<div class="thanks" id="thanks" hidden>Thanks for your order! A receipt is on its way to your email, and we will post your gear soon.</div>
+
+<section class="hero band" id="top">
+  <div class="wrap">
+    <div>
+      <h1>Grip socks in <em>your club's colours</em></h1>
+      <p>Shamrock grip pads on the sole stop your foot sliding in the boot, so you turn, strike and catch with confidence. Plus sliotars, training balls and gloves for club and county players.</p>
+      <a class="btn" href="#shop">Shop grip socks</a><a class="btn ghost" href="#about">Our story</a>
+      <ul class="facts"><li>Shamrock anti-slip grip</li><li>12 colourways</li><li>Ships from Ireland</li></ul>
+    </div>
+    <div class="fan" aria-hidden="true">
+      <img src="images/socks-green-gold.jpg" alt=""><img src="images/socks-green.jpg" alt=""><img src="images/socks-maroon.jpg" alt="">
+    </div>
+  </div>
+</section>
+
+<section class="band" id="shop">
+  <div class="wrap">
+    <h2>Shop</h2>
+    <div class="filters" role="group" aria-label="Filter products" id="filters"></div>
+    <div class="grid" id="grid"></div>
+    <p class="note">Some prices are samples until confirmed.</p>
+  </div>
+</section>
+
+<section class="band alt" id="sizes">
+  <div class="wrap cols">
+    <div>
+      <h2>Sock size guide</h2>
+      <p>Grip socks come in three sizes, by shoe size. On a size 5 or 8? Go up a size for a looser fit, or down for a snug one.</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Sock size</th><th>Irish / UK shoe</th><th>EU shoe</th></tr></thead>
+        <tbody>
+          <tr><td>Small</td><td>2 to 5</td><td>35 to 38</td></tr>
+          <tr><td>Medium</td><td>5 to 8</td><td>38 to 42</td></tr>
+          <tr><td>Large</td><td>8 to 11</td><td>42 to 46</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="about">
+  <div class="wrap cols">
+    <div><h2>About Eire Sports</h2></div>
+    <div>
+      <p>Eire Sports started with one problem every GAA player knows: your foot slipping inside the boot on a heavy pitch. Our grip socks have shamrock rubber pads on the sole so your foot, sock and boot move as one.</p>
+      <p>We make them in the colours you play in, from green and gold to maroon, blue and gold, red and black. Alongside them we stock sliotars, training balls and gloves we would use ourselves. Small Irish business, real people on the other end of the message.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="shipping">
+  <div class="wrap cols">
+    <div>
+      <h2>Shipping</h2>
+      <ul>
+        <li>Ireland: €4.50, usually 2 to 3 working days</li>
+        <li>Free in Ireland on orders over €40</li>
+        <li>UK and Europe: €9, usually 5 to 8 working days</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Returns</h2>
+      <p>Changed your mind? Send unworn items back within 14 days for a refund. Wrong size? We will swap it. Message us first and we will tell you where to post it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="contact">
+  <div class="wrap cols">
+    <div><h2>Contact</h2><p>Club orders, team sets and questions welcome.</p></div>
+    <div>
+      <p><strong>Instagram:</strong> <a href="https://www.instagram.com/eiresports1/" target="_blank" rel="noopener">@eiresports1</a> (fastest reply)</p>
+      <p><strong>Email:</strong> <a href="mailto:hello@eiresports.ie">hello@eiresports.ie</a></p>
+      <p>Ordering for a whole team? Send us your club colours and sizes and we will come back with a club price.</p>
+    </div>
+  </div>
+</section>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="bagTitle" hidden>
+  <div class="dh"><h2 id="bagTitle">Your basket</h2><button type="button" class="x" id="closeBag" aria-label="Close basket">×</button></div>
+  <div class="items" id="items"></div>
+  <div class="df">
+    <div class="tot"><span>Subtotal</span><span id="sub">€0</span></div>
+    <p class="msg">Shipping is added at checkout: €4.50 in Ireland, free over €40. Have the code EIRE10? Enter it on the payment page.</p>
+    <button type="button" class="btn" id="checkout">Checkout</button>
+    <p class="msg" id="coMsg" role="status"></p>
+  </div>
+</aside>
+
+<footer class="band"><div class="wrap">
+  <img src="images/logo.png" alt="Eire Sports" width="83" height="40">
+  <span>© <span id="yr"></span> Eire Sports, Ireland · Card payments handled securely by Stripe</span>
+</div></footer>
+
+<script>
+{
+/* Products, prices, sizes and stock live in products.json. Edit them there. */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "€" + Number(n).toFixed(2).replace(/\.00$/, "");
+const $ = id => document.getElementById(id);
+const grid = $("grid"), filters = $("filters");
+let PRODUCTS = [], current = "All", picked = [], sized = [], justAdded = -1;
+let basket = [];
+try { basket = JSON.parse(localStorage.getItem("eire-basket") || "[]"); } catch (e) {}
+const save = () => { try { localStorage.setItem("eire-basket", JSON.stringify(basket)); } catch (e) {} };
+const byId = id => PRODUCTS.find(p => p.id === id);
+
+function card(p, i){
+  const o = p.options[picked[i]];
+  const sz = sized[i];
+  const one = p.sizes.length === 1;
+  let action;
+  if (p.soldOut) action = `<span class="btn" aria-disabled="true">Out of stock</span>`;
+  else action = `<button type="button" class="btn add">Add to basket</button>`;
+  return `<article class="card${p.feature ? " feature" : ""}" data-i="${i}">
+    <div class="pic"><img src="images/${esc(o.photo)}" alt="${esc(p.name + ", " + o.name)}" loading="lazy">
+      ${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}</div>
+    <div class="body">
+      <h3>${esc(p.name)}</h3>
+      <p>${esc(p.text)}</p>
+      ${p.options.length > 1 ? `<span class="lbl">Colour: <span class="chosen">${esc(o.name)}</span></span>
+        <div class="swatches">${p.options.map((x, j) => `<button type="button" class="sw" style="--c1:${esc(x.c1)};${x.c2 ? `--c2:${esc(x.c2)}` : ""}" aria-pressed="${j === picked[i]}" aria-label="${esc(x.name)}" title="${esc(x.name)}" data-j="${j}"></button>`).join("")}</div>` : ""}
+      <span class="lbl">${one ? "Size" : "Choose a size"}</span>
+      ${one ? `<div class="sizes"><span>${esc(p.sizes[0])}</span></div>`
+            : `<div class="chips">${p.sizes.map((x, k) => `<button type="button" class="sz" data-k="${k}" aria-pressed="${k === sz}">${esc(x)}</button>`).join("")}</div>`}
+      <div class="row"><span class="price">${money(p.price)}</span>${action}</div>
+      <div class="added" role="status">${justAdded === i ? "Added to your basket" : ""}</div>
+    </div>
+  </article>`;
+}
+function render(){
+  const cats = ["All", ...new Set(PRODUCTS.map(p => p.cat))];
+  filters.innerHTML = cats.map(c => `<button type="button" aria-pressed="${c === current}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  grid.innerHTML = PRODUCTS.map((p, i) => (current === "All" || p.cat === current) ? card(p, i) : "").join("");
+}
+function renderBag(){
+  basket = basket.filter(b => { const p = byId(b.id); return p && !p.soldOut && p.options[b.o] && p.sizes.includes(b.size); });
+  const n = basket.reduce((a, b) => a + b.qty, 0);
+  $("bagCount").textContent = n;
+  const sub = basket.reduce((a, b) => a + byId(b.id).price * b.qty, 0);
+  $("sub").textContent = money(sub);
+  $("checkout").disabled = !n;
+  $("items").innerHTML = n ? basket.map((b, k) => { const p = byId(b.id), o = p.options[b.o]; return `
+    <div class="it" data-k="${k}"><img src="images/${esc(o.photo)}" alt="">
+      <div><strong>${esc(p.name)}</strong><small>${esc(p.options.length > 1 ? o.name + ", " : "")}${esc(b.size)}</small>
+        <div class="qty"><button type="button" data-d="-1" aria-label="One less">−</button><span>${b.qty}</span><button type="button" data-d="1" aria-label="One more">+</button></div>
+        <button type="button" class="rm">Remove</button></div>
+      <strong>${money(p.price * b.qty)}</strong></div>`; }).join("")
+    : `<p class="empty">Your basket is empty. Pick a colour and size, then tap Add to basket.</p>`;
+  save();
+}
+function openBag(){ $("drawer").hidden = false; $("scrim").hidden = false; $("closeBag").focus(); }
+function closeBag(){ $("drawer").hidden = true; $("scrim").hidden = true; $("bagBtn").focus(); }
+
+filters.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { current = b.dataset.c; justAdded = -1; render(); } });
+grid.addEventListener("click", e => {
+  const c = e.target.closest(".card"); if (!c) return;
+  const i = +c.dataset.i, p = PRODUCTS[i];
+  const sw = e.target.closest(".sw"), sz = e.target.closest(".sz"), add = e.target.closest(".add");
+  if (sw) { picked[i] = +sw.dataset.j; justAdded = -1; render(); grid.querySelector(`.card[data-i="${i}"] .sw[data-j="${sw.dataset.j}"]`)?.focus(); }
+  else if (sz) { sized[i] = +sz.dataset.k; justAdded = -1; render(); grid.querySelector(`.card[data-i="${i}"] .sz[data-k="${sz.dataset.k}"]`)?.focus(); }
+  else if (add) {
+    const size = p.sizes.length === 1 ? p.sizes[0] : p.sizes[sized[i]];
+    if (!size) { c.querySelector(".added").textContent = "Please choose a size first"; return; }
+    const ex = basket.find(b => b.id === p.id && b.o === picked[i] && b.size === size);
+    if (ex) ex.qty = Math.min(ex.qty + 1, 20); else basket.push({ id: p.id, o: picked[i], size, qty: 1 });
+    justAdded = i; renderBag(); render();
+    grid.querySelector(`.card[data-i="${i}"] .add`)?.focus();
+  }
+});
+$("items").addEventListener("click", e => {
+  const it = e.target.closest(".it"); if (!it) return;
+  const k = +it.dataset.k, d = e.target.closest("[data-d]");
+  if (d) basket[k].qty = Math.max(0, Math.min(20, basket[k].qty + +d.dataset.d));
+  if (e.target.closest(".rm")) basket[k].qty = 0;
+  basket = basket.filter(b => b.qty > 0); renderBag();
+});
+$("bagBtn").addEventListener("click", openBag);
+$("closeBag").addEventListener("click", closeBag);
+$("scrim").addEventListener("click", closeBag);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("drawer").hidden) closeBag(); });
+$("checkout").addEventListener("click", async () => {
+  const msg = $("coMsg"), btn = $("checkout");
+  btn.disabled = true; msg.textContent = "Taking you to secure payment…";
+  try {
+    const r = await fetch("/.netlify/functions/checkout", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: basket.map(b => ({ id: b.id, option: b.o, size: b.size, qty: b.qty })) }) });
+    const d = await r.json();
+    if (!r.ok || !d.url) throw new Error(d.error || "Checkout is not available");
+    location.href = d.url;
+  } catch (err) {
+    msg.textContent = "Checkout isn't switched on yet. It starts working once the shop is live online.";
+    btn.disabled = false;
+  }
+});
+
+if (location.hash === "#thanks") { basket = []; save(); $("thanks").hidden = false; }
+fetch("products.json").then(r => r.json()).then(d => {
+  PRODUCTS = d.products; picked = PRODUCTS.map(() => 0); sized = PRODUCTS.map(() => -1);
+  render(); renderBag();
+}).catch(() => { grid.innerHTML = `<p>Products could not load. Please refresh the page.</p>`; });
+$("yr").textContent = new Date().getFullYear();
+}
+</script>
+</body>
+</html>
