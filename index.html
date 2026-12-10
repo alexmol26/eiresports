@@ -389,6 +389,7 @@ $("enq").addEventListener("submit", async e => {
   }
   btn.disabled = false;
 });
+try { if (!sessionStorage.getItem("eire-seen")) { sessionStorage.setItem("eire-seen", "1"); navigator.sendBeacon?.("/.netlify/functions/hit", ""); } } catch (e) {}
 if (location.hash === "#thanks") { basket = []; save(); $("thanks").hidden = false; }
 const stockReq = fetch("/.netlify/functions/stock").then(r => r.ok ? r.json() : { soldOut: [] }).catch(() => ({ soldOut: [] }));
 Promise.all([fetch("products.json").then(r => r.json()), stockReq]).then(([d, st]) => {

@@ -45,6 +45,7 @@ export default async (req) => {
     f.append(`${pre}[price_data][product_data][metadata][product]`, p.id);
     f.append(`${pre}[price_data][product_data][metadata][colour]`, o.name);
     f.append(`${pre}[price_data][product_data][metadata][size]`, it.size);
+    f.append(`metadata[i${n}]`, `${p.id}|${o.name}|${it.size}`.slice(0, 500));
     subtotal += p.price * qty;
   });
   } catch {

@@ -47,6 +47,20 @@ td.out input{border-color:var(--red)}
 .order ul{margin:8px 0;padding-left:1.2em}.order small{color:var(--soft)}
 .pill{font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--card);margin-left:6px}
 .low{color:var(--red);font-weight:600}
+.lowcard{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.lowcard summary{cursor:pointer;padding:14px 16px;font-weight:700;min-height:44px;list-style-position:inside}
+.lowcard summary b{color:var(--red)}
+.lowcard[open] summary{border-bottom:1px solid var(--line)}
+.lowcard #lowList{padding:8px 16px 14px;max-height:320px;overflow-y:auto}
+.chead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.range{display:flex;gap:4px;margin-bottom:8px}
+.range button{min-height:40px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:4px 12px;font:600 15px "Fira Sans",sans-serif;cursor:pointer}
+.range button[aria-pressed=true]{border-color:var(--green);background:light-dark(#e6f7ee,#12301f)}
+.legend{display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;margin:0 0 6px;font-size:15px}
+.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:-10px}
+.sw1{background:#7d8a84}.sw2{background:var(--green)}
+.fig{position:relative;height:300px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px "Fira Sans",sans-serif;fill:var(--soft)}
 .form{display:grid;gap:10px;max-width:640px}
 .line{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) 70px 90px 44px;gap:6px;align-items:center}
 select{font:16px "Fira Sans",sans-serif;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
@@ -69,8 +83,11 @@ select{font:16px "Fira Sans",sans-serif;padding:10px;border:2px solid var(--line
   <section id="overview" hidden>
     <p id="warn" class="msg err"></p>
     <div class="kpis" id="kpis"></div>
+    <details class="lowcard" id="lowCard"><summary id="lowSum">Stock alerts</summary><div id="lowList"></div></details>
+    <div class="chead"><h2>Visits and sales</h2><div class="range" id="range"><button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90">90 days</button></div></div>
+    <p class="legend"><span class="sw1"></span>Website visits <span class="sw2"></span>Sales (€)</p>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Website visits and sales per day"></svg></div>
     <h2>Best sellers this month</h2><div class="rows" id="best"></div>
-    <h2>Running low</h2><div id="lowList"></div>
   </section>
   <section id="orders" hidden>
     <h2>Orders</h2><p>Newest first. Online orders come from Stripe; in-person sales are the ones you record here.</p>
@@ -108,7 +125,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const API = "/.netlify/functions/admin-stock";
 let pw = ""; try { pw = sessionStorage.getItem("eire-admin") || ""; } catch (e) {}
-let products = [], counts = {}, dirty = false, orders = [], tab = "overview";
+let products = [], counts = {}, dirty = false, orders = [], views = {}, days = 30, tab = "overview";
 const money = n => "€" + Number(n).toFixed(2).replace(/\.00$/, "");
 const SECTIONS = { overview: "overview", orders: "orders", stock: "app", record: "record" };
 function show(t){
@@ -135,8 +152,10 @@ function drawSales(){
   const best = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 8), top = best[0]?.[1] || 1;
   $("best").innerHTML = best.length ? best.map(([k, n]) => `<div class="r"><div>${esc(k)}<i style="width:${(n / top) * 100}%"></i></div><b>${n}</b></div>`).join("") : `<p>No sales yet this month.</p>`;
   const low = Object.entries(counts).filter(([, v]) => v <= 3).sort((a, b) => a[1] - b[1]);
-  $("lowList").innerHTML = low.length ? `<div class="rows">${low.map(([k, v]) => { const [id, c, s] = k.split("|"); const p = products.find(x => x.id === id); return `<div class="r"><span>${esc((p ? p.name : id) + ", " + c + ", " + s)}</span><span class="${v === 0 ? "low" : ""}">${v === 0 ? "Sold out" : v + " left"}</span></div>`; }).join("")}</div>`
-    : `<p>Nothing is running low${Object.keys(counts).length ? "" : " (add your counts in the Stock tab)"}.</p>`;
+  const outN = low.filter(([, v]) => v === 0).length, lowN = low.length - outN;
+  $("lowSum").innerHTML = low.length ? `Stock alerts: <b>${outN} sold out</b>${lowN ? `, ${lowN} running low` : ""}. Tap to see` : `Stock alerts: nothing sold out or low${Object.keys(counts).length ? "" : " (add counts in Stock)"}`;
+  $("lowList").innerHTML = low.length ? `<div class="rows">${low.map(([k, v]) => { const [id, c, s] = k.split("|"); const p = products.find(x => x.id === id); return `<div class="r"><span>${esc((p ? p.name : id) + ", " + c + ", " + s)}</span><span class="${v === 0 ? "low" : ""}">${v === 0 ? "Sold out" : v + " left"}</span></div>`; }).join("")}</div>` : "";
+  drawChart();
   $("orderList").innerHTML = orders.length ? orders.map(o => {
     const a = o.address, addr = a ? [a.line1, a.line2, a.city, a.state, a.postal_code, a.country].filter(Boolean).join(", ") : "";
     return `<article class="order"><header><span>${esc(o.name || "No name")}<span class="pill">${esc(o.source)}</span></span><span>${money(o.total)}</span></header>
@@ -146,6 +165,25 @@ function drawSales(){
       ${o.source === "In person" ? `<button class="btn alt" type="button" data-del="${esc(o.id)}">Delete this sale</button>` : ""}</article>`;
   }).join("") : `<p>No orders yet.</p>`;
 }
+const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin" }).format(d);
+function drawChart(){
+  const svg = $("chart"), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const list = []; for (let i = days - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); list.push({ k: dayKey(d), d, v: 0, s: 0 }); }
+  const idx = Object.fromEntries(list.map((x, i) => [x.k, i]));
+  list.forEach(x => x.v = views[x.k] || 0);
+  orders.forEach(o => { const i = idx[dayKey(new Date(o.at))]; if (i !== undefined) list[i].s += o.total; });
+  const L = 44, R = 8, gap = 26, ph = (H - gap - 22) / 2, bw = (W - L - R) / days;
+  const mv = Math.max(1, ...list.map(x => x.v)), ms = Math.max(1, ...list.map(x => x.s));
+  const nice = m => { const p = 10 ** Math.floor(Math.log10(m)); return Math.ceil(m / p) * p; };
+  const tv = nice(mv), ts = nice(ms);
+  const bars = (key, max, top, col) => list.map((x, i) => { const h = (x[key] / max) * ph; return h ? `<rect x="${L + i * bw + bw * 0.15}" y="${top + ph - h}" width="${Math.max(1, bw * 0.7)}" height="${h}" rx="2" fill="${col}"><title>${x.d.toLocaleDateString("en-IE", { day: "numeric", month: "short" })}: ${key === "v" ? x.v + " visits" : money(x.s)}</title></rect>` : ""; }).join("");
+  const axis = (top, max, fmt) => `<line x1="${L}" x2="${W - R}" y1="${top + ph}" y2="${top + ph}" stroke="var(--line)"/><line x1="${L}" x2="${W - R}" y1="${top}" y2="${top}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L - 6}" y="${top + 4}" text-anchor="end">${fmt(max)}</text><text x="${L - 6}" y="${top + ph}" text-anchor="end">0</text>`;
+  const step = Math.ceil(days / (W < 520 ? 4 : 7));
+  const ticks = list.map((x, i) => (days - 1 - i) % step === 0 ? `<text x="${i === days - 1 ? W - R : L + i * bw + bw / 2}" y="${H - 4}" text-anchor="${i === days - 1 ? "end" : "middle"}">${x.d.toLocaleDateString("en-IE", { day: "numeric", month: "short" })}</text>` : "").join("");
+  svg.innerHTML = axis(0 + 4, tv, n => n) + bars("v", tv, 4, "#7d8a84") + axis(ph + gap, ts, n => "€" + n) + bars("s", ts, ph + gap, "#2fbf71") + ticks;
+}
+const chartRO = new ResizeObserver(drawChart); chartRO.observe($("chart"));
+$("range").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; days = +b.dataset.d; $("range").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawChart(); });
 function lineHTML(){
   return `<div class="line">
     <select class="lp" aria-label="Product">${products.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join("")}</select>
@@ -195,7 +233,7 @@ async function load(){
   draw(); dirty = false; setMsg("Up to date");
   if (!$("lines").children.length) addLine();
   show(tab);
-  try { const s = await apiSales("GET"); orders = s.orders || []; $("warn").textContent = s.warning || ""; }
+  try { const s = await apiSales("GET"); orders = s.orders || []; views = s.views || {}; $("warn").textContent = s.warning || ""; }
   catch (err) { $("warn").textContent = err.message; }
   drawSales();
 }

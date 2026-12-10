@@ -9,11 +9,11 @@ async function stripeOrders() {
   const key = env("STRIPE_SECRET_KEY");
   if (!key) return { orders: [], warning: "Stripe key not set" };
   const r = await fetch(
-    "https://api.stripe.com/v1/checkout/sessions?status=complete&limit=100&expand[]=data.line_items&expand[]=data.line_items.data.price.product",
+    "https://api.stripe.com/v1/checkout/sessions?status=complete&limit=100&expand[]=data.line_items",
     { headers: { Authorization: `Bearer ${key}` } }
   );
-  if (!r.ok) return { orders: [], warning: "Could not read Stripe" };
   const d = await r.json();
+  if (!r.ok) return { orders: [], warning: "Could not read Stripe: " + (d.error?.message || r.status) };
   return {
     orders: d.data.filter((s) => s.payment_status === "paid").map((s) => {
       const ship = s.collected_information?.shipping_details || s.shipping_details || {};
@@ -28,14 +28,10 @@ async function stripeOrders() {
         total: s.amount_total / 100,
         shipping: (s.total_details?.amount_shipping || 0) / 100,
         discount: (s.total_details?.amount_discount || 0) / 100,
-        items: (s.line_items?.data || []).map((li) => ({
-          name: li.price?.product?.name || li.description,
-          product: li.price?.product?.metadata?.product || "",
-          colour: li.price?.product?.metadata?.colour || "",
-          size: li.price?.product?.metadata?.size || "",
-          qty: li.quantity,
-          amount: li.amount_total / 100,
-        })),
+        items: (s.line_items?.data || []).map((li, n) => {
+          const [product = "", colour = "", size = ""] = (s.metadata?.[`i${n}`] || "").split("|");
+          return { name: li.description, product, colour, size, qty: li.quantity, amount: li.amount_total / 100 };
+        }),
       };
     }),
   };
@@ -49,7 +45,8 @@ export default async (req) => {
   if (req.method === "GET") {
     const manual = (await st.get("manual-sales", { type: "json" })) || [];
     const { orders, warning } = await stripeOrders();
-    return json({ orders: [...orders, ...manual].sort((a, b) => b.at - a.at), warning });
+    const views = (await st.get("views", { type: "json" })) || {};
+    return json({ orders: [...orders, ...manual].sort((a, b) => b.at - a.at), warning, views });
   }
 
   if (req.method === "POST") {
