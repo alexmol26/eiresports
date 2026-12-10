@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eire Sports</title>
-<meta name="claude:search" content="Online shop website for Eire Sports, an Irish GAA gear brand selling grip socks in many club colours, sliotars, training balls and gloves. Visitors pick a colour and size, add items to a basket and pay for the whole order by card. Black and bright green look with real product photos.">
+<meta name="claude:search" content="Online shop website for Eire Sports, an Irish GAA gear brand selling grip socks in many club colours, sliotars, training balls and gloves. Visitors pick a colour and size, add items to a basket and pay by card, or send a club order enquiry. Black and bright green look with real product photos.">
 <meta name="description" content="Eire Sports: GAA grip socks in club colours, sliotars and gloves. Shipping across Ireland.">
 <link rel="icon" href="images/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -102,6 +102,14 @@ nav a:hover{background:#1d2420}
 .thanks{background:var(--green);color:var(--black);padding:20px max(5vw,16px);font-weight:600;text-align:center}
 .thanks[hidden]{display:none}
 .empty{color:var(--soft);padding:24px 0}
+.clubs{background:var(--black);color:#fff}.clubs p{color:#c9d2cd}.clubs a{color:var(--green)}
+.enq{display:grid;gap:12px;background:var(--bg);color:var(--ink);padding:clamp(16px,3vw,28px);border-radius:14px}
+.enq label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.enq input,.enq select,.enq textarea{font:16px "Fira Sans",sans-serif;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.enq input:focus-visible,.enq select:focus-visible,.enq textarea:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.hp{position:absolute;left:-9999px}
+.formmsg{margin:0;font-weight:600;color:var(--ink)!important}
 .alt{background:var(--card)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:28px}
 .cols ul{padding-left:1.2em;margin:.4em 0}
@@ -120,7 +128,7 @@ footer img{height:40px;width:auto}
 <header><div class="wrap">
   <a class="logo" href="#top"><img src="images/logo.png" alt="Eire Sports" width="95" height="46"></a>
   <nav aria-label="Main">
-    <a href="#shop">Shop</a><a href="#sizes">Sizes</a><a href="#about">About</a><a href="#shipping">Shipping</a><a href="#contact">Contact</a>
+    <a href="#shop">Shop</a><a href="#sizes">Sizes</a><a href="#clubs">Club orders</a><a href="#about">About</a><a href="#shipping">Shipping</a><a href="#contact">Contact</a>
   </nav>
   <button type="button" class="bag" id="bagBtn" aria-haspopup="dialog">Basket<b id="bagCount">0</b></button>
 </div></header>
@@ -168,6 +176,39 @@ footer img{height:40px;width:auto}
   </div>
 </section>
 
+<section class="band clubs" id="clubs">
+  <div class="wrap cols">
+    <div>
+      <h2>Club orders</h2>
+      <p>Kitting out a team? We do grip socks in your club colours, plus sliotars, training balls and gloves in bulk, with club pricing.</p>
+      <p>Tell us what you need and we will reply with a price, usually within a day or two.</p>
+    </div>
+    <form class="enq" id="enq" name="club-enquiry" method="POST" data-netlify="true" netlify-honeypot="company-website">
+      <input type="hidden" name="form-name" value="club-enquiry">
+      <p class="hp"><label>Leave this empty <input name="company-website" tabindex="-1" autocomplete="off"></label></p>
+      <div class="two">
+        <label>Your name<input name="name" required autocomplete="name"></label>
+        <label>Club or school<input name="club" required></label>
+      </div>
+      <div class="two">
+        <label>Email<input name="email" type="email" required autocomplete="email"></label>
+        <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
+      </div>
+      <label>What do you need?
+        <select name="product">
+          <option>Grip socks</option><option>Sliotars</option><option>Training balls</option><option>Gloves</option><option>A mix of products</option>
+        </select></label>
+      <div class="two">
+        <label>Roughly how many?<input name="quantity" type="number" min="1" inputmode="numeric"></label>
+        <label>Needed by (optional)<input name="needed_by" type="date"></label>
+      </div>
+      <label>Club colours, sizes and anything else<textarea name="message" rows="4" placeholder="e.g. 25 pairs, maroon and white, 10 Medium, 15 Large"></textarea></label>
+      <button class="btn" type="submit">Send enquiry</button>
+      <p class="formmsg" id="enqMsg" role="status"></p>
+    </form>
+  </div>
+</section>
+
 <section class="band" id="about">
   <div class="wrap cols">
     <div><h2>About Eire Sports</h2></div>
@@ -200,8 +241,8 @@ footer img{height:40px;width:auto}
     <div><h2>Contact</h2><p>Club orders, team sets and questions welcome.</p></div>
     <div>
       <p><strong>Instagram:</strong> <a href="https://www.instagram.com/eiresports1/" target="_blank" rel="noopener">@eiresports1</a> (fastest reply)</p>
-      <p><strong>Email:</strong> <a href="mailto:hello@eiresports.ie">hello@eiresports.ie</a></p>
-      <p>Ordering for a whole team? Send us your club colours and sizes and we will come back with a club price.</p>
+      <p><strong>Email:</strong> <a href="mailto:eiresports2025@gmail.com">eiresports2025@gmail.com</a></p>
+      <p>Ordering for a whole team? Use the <a href="#clubs">club order form</a> and we will come back with a club price.</p>
     </div>
   </div>
 </section>
@@ -328,6 +369,19 @@ $("checkout").addEventListener("click", async () => {
   btn.disabled = false;
 });
 
+$("enq").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, msg = $("enqMsg"), btn = f.querySelector("button");
+  btn.disabled = true; msg.textContent = "Sending…";
+  try {
+    const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(new FormData(f)).toString() });
+    if (!r.ok) throw new Error();
+    f.reset(); msg.textContent = "Thanks! Your enquiry is sent. We will be in touch soon.";
+  } catch (err) {
+    msg.textContent = "Sorry, that didn't send. Please email eiresports2025@gmail.com instead.";
+  }
+  btn.disabled = false;
+});
 if (location.hash === "#thanks") { basket = []; save(); $("thanks").hidden = false; }
 const stockReq = fetch("/.netlify/functions/stock").then(r => r.ok ? r.json() : { soldOut: [] }).catch(() => ({ soldOut: [] }));
 Promise.all([fetch("products.json").then(r => r.json()), stockReq]).then(([d, st]) => {
