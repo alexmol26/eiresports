@@ -5,6 +5,28 @@ import catalogue from "../../products.json";
 // Needs one setting in Netlify: STRIPE_SECRET_KEY (Project configuration > Environment variables).
 import { readStock, variantKey } from "../lib/stock.mjs";
 
+
+// Makes sure the promo code exists in Stripe (EIRE10 = 10% off). Codes are not case-sensitive in Stripe.
+const PROMO = { code: "EIRE10", percent: 10 };
+let promoReady = false;
+async function ensurePromo(key) {
+  if (promoReady) return;
+  const h = { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded", "Stripe-Version": "2024-06-20" };
+  const api = async (path, body) => {
+    const r = await fetch(`https://api.stripe.com/v1/${path}`, { method: body ? "POST" : "GET", headers: h, body });
+    return [r.ok, await r.json()];
+  };
+  const [ok, found] = await api(`promotion_codes?code=${PROMO.code}&active=true&limit=1`);
+  if (ok && found.data?.length) { promoReady = true; return; }
+  const couponId = `eire-${PROMO.percent}-off`;
+  let [cok] = await api(`coupons/${couponId}`);
+  if (!cok) [cok] = await api("coupons", new URLSearchParams({ id: couponId, percent_off: PROMO.percent, duration: "once", name: `${PROMO.code} (${PROMO.percent}% off)` }));
+  if (cok) {
+    const [pok, made] = await api("promotion_codes", new URLSearchParams({ coupon: couponId, code: PROMO.code }));
+    if (pok || /already exists/i.test(made.error?.message || "")) promoReady = true;
+  }
+}
+
 export default async (req) => {
   const json = (body, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -12,6 +34,7 @@ export default async (req) => {
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
   const key = env("STRIPE_SECRET_KEY");
   if (!key) return json({ error: "Payments are not set up yet" }, 500);
+  try { await ensurePromo(key); } catch {}
 
   const site = env("URL") || new URL(req.url).origin;
   let items;
