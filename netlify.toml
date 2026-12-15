@@ -9,6 +9,48 @@
   to = "/admin.html"
   status = 200
 
+# Every product has its own page, served by product.html (reads products.json)
+[[redirects]]
+  from = "/products/:id"
+  to = "/product.html"
+  status = 200
+
+# Category pages, served by shop.html
+[[redirects]]
+  from = "/shop/:cat"
+  to = "/shop.html"
+  status = 200
+
+[[redirects]]
+  from = "/shop"
+  to = "/shop.html"
+  status = 200
+
+[[redirects]]
+  from = "/size-guide"
+  to = "/size-guide.html"
+  status = 200
+
+[[redirects]]
+  from = "/club-orders"
+  to = "/club-orders.html"
+  status = 200
+
+[[redirects]]
+  from = "/about"
+  to = "/about.html"
+  status = 200
+
+[[redirects]]
+  from = "/delivery-returns"
+  to = "/delivery-returns.html"
+  status = 200
+
+[[redirects]]
+  from = "/contact"
+  to = "/contact.html"
+  status = 200
+
 [[headers]]
   for = "/admin.html"
   [headers.values]

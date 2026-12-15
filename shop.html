@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop | Eire Sports</title>
+<meta name="description" content="Shop GAA grip socks, gloves, sliotars and training balls from Eire Sports.">
+<link rel="icon" href="/images/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<main id="main">
+<section class="pagehead band"><div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><ol id="crumbs"><li><a href="/">Home</a></li><li aria-current="page">Shop</li></ol></nav>
+  <h1 id="shopTitle">Shop</h1>
+  <p id="shopIntro">GAA grip socks in club colours, gloves, sliotars and training balls. Pick a colour and size, or tap a product to see all its photos.</p>
+</div></section>
+<section class="band" aria-labelledby="shopTitle">
+  <div class="wrap">
+    <nav class="filters" aria-label="Categories" id="filters"></nav>
+    <div class="grid" id="grid"><p class="empty">Loading products…</p></div>
+  </div>
+</section>
+</main>
+<script src="/assets/site.js"></script>
+<script>
+{
+const { CATS, esc, path } = Eire;
+const m = path.match(/^\/shop\/([a-z0-9-]+)$/);
+const cat = m ? CATS.find(c => c.slug === m[1]) : null;
+const filters = document.getElementById("filters");
+const links = [["/shop", "All"], ...CATS.map(c => ["/shop/" + c.slug, c.title])];
+filters.innerHTML = links.map(([u, t]) => `<a href="${u}"${(cat ? "/shop/" + cat.slug : "/shop") === u ? ' aria-current="page"' : ""}>${esc(t)}</a>`).join("");
+if (cat) {
+  document.title = cat.title + " | Eire Sports";
+  document.getElementById("shopTitle").textContent = cat.title;
+  document.getElementById("shopIntro").textContent = cat.blurb;
+  document.getElementById("crumbs").innerHTML = `<li><a href="/">Home</a></li><li><a href="/shop">Shop</a></li><li aria-current="page">${esc(cat.title)}</li>`;
+} else if (m) {
+  document.getElementById("shopTitle").textContent = "Category not found";
+  document.getElementById("shopIntro").textContent = "That page has moved. Here is everything we sell.";
+}
+Eire.ready.then(list => {
+  Eire.cardGrid(document.getElementById("grid"), () => list.filter(p => !cat || p.cat === cat.cat), { feature: !cat });
+}).catch(() => { document.getElementById("grid").innerHTML = "<p>Products could not load. Please refresh the page.</p>"; });
+}
+</script>
+</body>
+</html>

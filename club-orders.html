@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Club orders | Eire Sports</title>
+<meta name="description" content="Club and team orders for GAA grip socks, sliotars, training balls and gloves.">
+<link rel="icon" href="/images/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<main id="main">
+<section class="pagehead band"><div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Club orders</li></ol></nav>
+  <h1>Club orders</h1>
+  <p>Kitting out a team? Grip socks in your club colours, plus sliotars, training balls and gloves in bulk, with club pricing.</p>
+</div></section>
+<section class="band"><div class="wrap cols">
+  <div class="prose">
+    <h2>How it works</h2>
+    <ol>
+      <li>Tell us what you need with the form.</li>
+      <li>We reply with a club price, usually within a day or two.</li>
+      <li>Once you are happy, we send your order to the club.</li>
+    </ol>
+    <p>Prefer to chat? Message us on <a href="https://www.instagram.com/eiresports1/" target="_blank" rel="noopener">Instagram @eiresports1<span class="sr"> (opens in a new tab)</span></a> or email <a href="mailto:eiresports2025@gmail.com">eiresports2025@gmail.com</a>.</p>
+  </div>
+  <form class="enq" id="enq" name="club-enquiry" method="POST" data-netlify="true" netlify-honeypot="company-website" aria-label="Club order enquiry">
+    <input type="hidden" name="form-name" value="club-enquiry">
+    <p class="hp"><label>Leave this empty <input name="company-website" tabindex="-1" autocomplete="off"></label></p>
+    <div class="two">
+      <label>Your name<input name="name" required autocomplete="name"></label>
+      <label>Club or school<input name="club" required autocomplete="organization"></label>
+    </div>
+    <div class="two">
+      <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
+    </div>
+    <label>What do you need?
+      <select name="product">
+        <option>Grip socks</option><option>Sliotars</option><option>Training balls</option><option>Gloves</option><option>A mix of products</option>
+      </select></label>
+    <div class="two">
+      <label>Roughly how many?<input name="quantity" type="number" min="1" inputmode="numeric"></label>
+      <label>Needed by (optional)<input name="needed_by" type="date"></label>
+    </div>
+    <label>Club colours, sizes and anything else<textarea name="message" rows="4" placeholder="e.g. 25 pairs, maroon and white, 10 Medium, 15 Large"></textarea></label>
+    <button class="btn" type="submit">Send enquiry</button>
+    <p class="formmsg" id="enqMsg" role="status"></p>
+  </form>
+</div></section>
+</main>
+<script src="/assets/site.js"></script>
+<script>
+document.getElementById("enq").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, msg = document.getElementById("enqMsg"), btn = f.querySelector("button");
+  btn.disabled = true; msg.textContent = "Sending…";
+  try {
+    const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(new FormData(f)).toString() });
+    if (!r.ok) throw new Error();
+    f.reset(); msg.textContent = "Thanks! Your enquiry is sent. We will be in touch soon.";
+  } catch (err) {
+    msg.textContent = "Sorry, that didn't send. Please email eiresports2025@gmail.com instead.";
+  }
+  btn.disabled = false;
+});
+</script>
+</body>
+</html>

@@ -97,7 +97,7 @@ export default async (req) => {
   f.append("allow_promotion_codes", "true");
   f.append("phone_number_collection[enabled]", "true");
   f.append("success_url", `${site}/#thanks`);
-  f.append("cancel_url", `${site}/#shop`);
+  f.append("cancel_url", `${site}/shop`);
 
   const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product | Eire Sports</title>
+<meta name="description" content="Eire Sports GAA gear.">
+<link rel="icon" href="/images/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<main id="main">
+<section class="band"><div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><ol id="crumbs"><li><a href="/">Home</a></li><li><a href="/shop">Shop</a></li></ol></nav>
+  <div id="prod"><p class="empty">Loading…</p></div>
+</div></section>
+<section class="band alt" id="relatedBand" hidden aria-labelledby="relTitle"><div class="wrap">
+  <div class="sechead"><h2 id="relTitle">You might also like</h2><a href="/shop">See every product</a></div>
+  <div class="grid" id="related"></div>
+</div></section>
+</main>
+<script src="/assets/site.js"></script>
+<script>
+{
+const { esc, money, slug, IMG, CATS, path } = Eire;
+const id = (path.match(/^\/products\/([a-z0-9-]+)$/) || [])[1];
+const box = document.getElementById("prod");
+Eire.ready.then(list => {
+  const p = list.find(x => x.id === id);
+  if (!p) {
+    document.title = "Product not found | Eire Sports";
+    box.innerHTML = `<div class="notfound"><h1>Product not found</h1><p>It may have moved or sold out for good.</p><a class="btn" href="/shop">See all products</a></div>`;
+    return;
+  }
+  const cat = CATS.find(c => c.cat === p.cat);
+  document.getElementById("crumbs").insertAdjacentHTML("beforeend",
+    (cat ? `<li><a href="/shop/${cat.slug}">${esc(cat.title)}</a></li>` : "") + `<li aria-current="page">${esc(p.name)}</li>`);
+  const want = new URLSearchParams(location.search).get("colour");
+  let o = Math.max(0, p.options.findIndex(x => slug(x.name) === want)), s = p.sizes.length === 1 ? 0 : -1, v = 0, q = 1, note = "";
+  const one = p.sizes.length === 1;
+  const isSock = p.cat === "Grip socks", isGlove = p.cat === "Gloves";
+
+  function draw(focusSel){
+    const opt = p.options[o], photos = opt.photos && opt.photos.length ? opt.photos : [opt.photo];
+    const size = p.sizes[s];
+    document.title = `${p.name}${p.options.length > 1 ? ", " + opt.name : ""} | Eire Sports`;
+    let action;
+    if (p.soldOut || (one && Eire.isOut(p, opt, p.sizes[0]))) action = `<button type="button" class="btn" disabled>Out of stock</button>`;
+    else if (size && Eire.isOut(p, opt, size)) action = `<button type="button" class="btn" disabled>Sold out in this size</button>`;
+    else action = `<button type="button" class="btn add">Add to basket</button>`;
+    box.innerHTML = `<div class="prod">
+      <div class="gallery">
+        <div class="main"><img src="${IMG(esc(photos[v] || opt.photo))}" alt="${esc(p.name + ", " + opt.name + (photos.length > 1 ? ", photo " + (v + 1) : ""))}">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}</div>
+        ${photos.length > 1 ? `<div class="strip" role="group" aria-label="Photos">${photos.map((ph, n) => `<button type="button" class="ph" data-v="${n}" aria-pressed="${n === v}" aria-label="Photo ${n + 1} of ${photos.length}"><img src="${IMG(esc(ph))}" alt=""></button>`).join("")}</div>` : ""}
+        ${p.options.length > 1 ? `<div class="strip" role="group" aria-label="Other colours">${p.options.map((x, j) => `<button type="button" class="oc" data-j="${j}" aria-pressed="${j === o}" aria-label="Show ${esc(x.name)}"><img src="${IMG(esc(x.photo))}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+      </div>
+      <div class="buy">
+        <h1>${esc(p.name)}</h1>
+        <span class="price">${money(p.price)}</span>
+        <p class="lead">${esc(p.text)}</p>
+        ${p.options.length > 1 ? `<span class="lbl">Colour: <span class="chosen">${esc(opt.name)}</span></span>
+          <div class="swatches" role="group" aria-label="Colour">${p.options.map((x, j) => `<button type="button" class="sw" style="--c1:${esc(x.c1)};${x.c2 ? `--c2:${esc(x.c2)}` : ""}" aria-pressed="${j === o}" aria-label="${esc(x.name)}" title="${esc(x.name)}" data-j="${j}"></button>`).join("")}</div>` : ""}
+        <span class="lbl">${one ? "Size" : "Choose a size"}</span>
+        ${one ? `<div class="sizes"><span>${esc(p.sizes[0])}</span></div>`
+              : `<div class="chips" role="group" aria-label="Size">${p.sizes.map((x, k) => `<button type="button" class="sz" data-k="${k}" aria-pressed="${k === s}"${Eire.isOut(p, opt, x) ? ` data-out="1" aria-label="${esc(x)}, sold out"` : ""}>${esc(x)}</button>`).join("")}</div>
+                 <span class="small">Not sure? <a href="/size-guide">See the size guide</a></span>`}
+        <div class="qtyrow">
+          <div class="stepper" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="One less">−</button><output aria-live="off">${q}</output><button type="button" data-q="1" aria-label="One more">+</button></div>
+          ${action}
+        </div>
+        <div class="added" role="status">${note}</div>
+        <div class="info">
+          <details open><summary>Delivery</summary><p class="small">Ireland €4.50, free over €40, usually 2 to 3 working days. UK and Europe €9. <a href="/delivery-returns">More about delivery</a></p></details>
+          <details><summary>Returns</summary><p class="small">Unworn items back within 14 days for a refund, and free size swaps. <a href="/delivery-returns">How returns work</a></p></details>
+          <details><summary>Club and team orders</summary><p class="small">Buying for a whole team? <a href="/club-orders">Ask for a club price</a>.</p></details>
+        </div>
+      </div>
+    </div>`;
+    if (focusSel) box.querySelector(focusSel)?.focus();
+  }
+  box.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (e.target.closest(".viewbag")) return;
+    if (t.classList.contains("sw") || t.classList.contains("oc")) {
+      o = +t.dataset.j; v = 0; note = "";
+      history.replaceState(null, "", Eire.productUrl(p, p.options[o]));
+      draw(`.${t.classList.contains("sw") ? "sw" : "oc"}[data-j="${o}"]`);
+    } else if (t.classList.contains("ph")) { v = +t.dataset.v; draw(`.ph[data-v="${v}"]`); }
+    else if (t.classList.contains("sz")) { s = +t.dataset.k; note = ""; draw(`.sz[data-k="${s}"]`); }
+    else if (t.dataset.q) { q = Math.max(1, Math.min(20, q + +t.dataset.q)); draw(`[data-q="${t.dataset.q}"]`); Eire.say("Quantity " + q); }
+    else if (t.classList.contains("add")) {
+      const size = p.sizes[s];
+      if (!size) { note = "Please choose a size first"; draw(".sz"); Eire.say(note); return; }
+      Eire.addToBasket(p, o, size, q);
+      note = `Added to your basket. <a href="#" class="viewbag">View basket</a>`; q = 1; draw(".add");
+    }
+  });
+  draw();
+  const rel = list.filter(x => x.id !== p.id).sort((a, b) => (b.cat === p.cat) - (a.cat === p.cat)).slice(0, 3);
+  if (rel.length) { document.getElementById("relatedBand").hidden = false; Eire.cardGrid(document.getElementById("related"), () => rel, { feature: false }); }
+}).catch(() => { box.innerHTML = "<p>This product could not load. Please refresh the page.</p>"; });
+}
+</script>
+</body>
+</html>
