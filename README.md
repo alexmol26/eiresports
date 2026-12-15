@@ -14,6 +14,6 @@ Website for eiresports.ie.
 
 ## Pages
 - `/` home, `/shop` all products, `/shop/grip-socks`, `/shop/gloves`, `/shop/sliotars` (all served by shop.html)
-- `/products/<id>` one page per product (served by product.html, reads products.json). Link a colour with `?colour=maroon`.
+- `/products/<id>` one page per product (served by product.html, reads products.json). Grip socks have listEach:true, so each colour is its own product: `/products/grip-socks-maroon`. Basket, stock and checkout still use the base product id and colour.
 - `/size-guide`, `/club-orders` (Netlify form), `/about`, `/delivery-returns`, `/contact`, 404.html
 - Shared header, footer and basket: assets/site.js and assets/site.css. Old links like `/#shop` redirect to the new pages.

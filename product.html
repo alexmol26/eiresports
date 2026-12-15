@@ -29,6 +29,14 @@ const id = (path.match(/^\/products\/([a-z0-9-]+)$/) || [])[1];
 const box = document.getElementById("prod");
 Eire.ready.then(list => {
   const p = list.find(x => x.id === id);
+  const base = !p && Eire.byId(id);
+  if (base && base.listEach) {   // old link like /products/grip-socks?colour=maroon
+    const want = new URLSearchParams(location.search).get("colour");
+    const o = base.options.find(x => slug(x.name) === want);
+    const c = CATS.find(x => x.cat === base.cat);
+    location.replace(o ? Eire.productUrl(base, o) : c ? "/shop/" + c.slug : "/shop");
+    return;
+  }
   if (!p) {
     document.title = "Product not found | Eire Sports";
     box.innerHTML = `<div class="notfound"><h1>Product not found</h1><p>It may have moved or sold out for good.</p><a class="btn" href="/shop">See all products</a></div>`;
@@ -40,7 +48,7 @@ Eire.ready.then(list => {
   const want = new URLSearchParams(location.search).get("colour");
   let o = Math.max(0, p.options.findIndex(x => slug(x.name) === want)), s = p.sizes.length === 1 ? 0 : -1, v = 0, q = 1, note = "";
   const one = p.sizes.length === 1;
-  const isSock = p.cat === "Grip socks", isGlove = p.cat === "Gloves";
+  const sibs = list.filter(x => x.baseId === p.baseId && x.baseId !== x.id);   // other colours sold as their own products
 
   function draw(focusSel){
     const opt = p.options[o], photos = opt.photos && opt.photos.length ? opt.photos : [opt.photo];
@@ -60,6 +68,8 @@ Eire.ready.then(list => {
         <h1>${esc(p.name)}</h1>
         <span class="price">${money(p.price)}</span>
         <p class="lead">${esc(p.text)}</p>
+        ${sibs.length > 1 ? `<span class="lbl">Colour: <span class="chosen">${esc(opt.name)}</span></span>
+          <nav class="swatches" aria-label="Other colours">${sibs.map(x => { const c = x.options[0]; return `<a class="sw" href="/products/${x.id}" style="--c1:${esc(c.c1)};${c.c2 ? `--c2:${esc(c.c2)}` : ""}" title="${esc(c.name)}"${x.id === p.id ? ' aria-current="page"' : ""}><span class="sr">${esc(c.name)}</span></a>`; }).join("")}</nav>` : ""}
         ${p.options.length > 1 ? `<span class="lbl">Colour: <span class="chosen">${esc(opt.name)}</span></span>
           <div class="swatches" role="group" aria-label="Colour">${p.options.map((x, j) => `<button type="button" class="sw" style="--c1:${esc(x.c1)};${x.c2 ? `--c2:${esc(x.c2)}` : ""}" aria-pressed="${j === o}" aria-label="${esc(x.name)}" title="${esc(x.name)}" data-j="${j}"></button>`).join("")}</div>` : ""}
         <span class="lbl">${one ? "Size" : "Choose a size"}</span>
@@ -98,7 +108,9 @@ Eire.ready.then(list => {
     }
   });
   draw();
-  const rel = list.filter(x => x.id !== p.id).sort((a, b) => (b.cat === p.cat) - (a.cat === p.cat)).slice(0, 3);
+  const others = list.filter(x => x.id !== p.id && !(sibs.length && x.baseId === p.baseId)).sort((a, b) => (b.cat === p.cat) - (a.cat === p.cat));
+  const rel = (sibs.length ? [...sibs.filter(x => x.id !== p.id).slice(0, 3), ...others.slice(0, 1)] : others.slice(0, 3));
+  if (sibs.length) document.getElementById("relTitle").textContent = "More colours";
   if (rel.length) { document.getElementById("relatedBand").hidden = false; Eire.cardGrid(document.getElementById("related"), () => rel, { feature: false }); }
 }).catch(() => { box.innerHTML = "<p>This product could not load. Please refresh the page.</p>"; });
 }

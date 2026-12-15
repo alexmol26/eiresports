@@ -54,11 +54,14 @@ main.insertAdjacentHTML("afterend", `
 </div></footer>`);
 
 /* ---------- Basket ---------- */
-let PRODUCTS = [], soldSet = new Set(), basket = [];
+let PRODUCTS = [], ITEMS = [], soldSet = new Set(), basket = [];
 try { basket = JSON.parse(localStorage.getItem("eire-basket") || "[]"); } catch (e) {}
 const save = () => { try { localStorage.setItem("eire-basket", JSON.stringify(basket)); } catch (e) {} };
 const byId = id => PRODUCTS.find(p => p.id === id);
-const isOut = (p, o, size) => soldSet.has(`${p.id}|${o.name}|${size}`);
+const itemById = id => ITEMS.find(p => p.id === id);
+/* A shop item: either a whole product, or one colour of a product with listEach:true. */
+const itemFor = (baseId, j) => ITEMS.find(x => x.baseId === baseId && j >= x.baseO && j < x.baseO + x.options.length);
+const isOut = (p, o, size) => soldSet.has(`${p.baseId || p.id}|${o.name}|${size}`);
 const count = () => basket.reduce((a, b) => a + b.qty, 0);
 const say = t => { $("live").textContent = ""; setTimeout(() => { $("live").textContent = t; }, 50); };
 
@@ -70,9 +73,9 @@ function renderBag(){
   if (!PRODUCTS.length) return;
   $("sub").textContent = money(basket.reduce((a, b) => a + byId(b.id).price * b.qty, 0));
   $("checkout").disabled = !n;
-  $("items").innerHTML = n ? basket.map((b, k) => { const p = byId(b.id), o = p.options[b.o]; return `
+  $("items").innerHTML = n ? basket.map((b, k) => { const p = byId(b.id), o = p.options[b.o], it = itemFor(b.id, b.o) || p, nm = it.name; return `
     <div class="it" data-k="${k}"><img src="${IMG(esc(o.photo))}" alt="">
-      <div><a href="${productUrl(p, o)}"><strong>${esc(p.name)}</strong></a><small>${esc(p.options.length > 1 ? o.name + ", " : "")}${esc(b.size)}</small>
+      <div><a href="${productUrl(p, o)}"><strong>${esc(nm)}</strong></a><small>${esc(it.options.length > 1 ? o.name + ", " : "")}${esc(b.size)}</small>
         <div class="qty"><button type="button" data-d="-1" aria-label="One less ${esc(p.name)}">−</button><span aria-label="Quantity ${b.qty}">${b.qty}</span><button type="button" data-d="1" aria-label="One more ${esc(p.name)}">+</button></div>
         <button type="button" class="rm" aria-label="Remove ${esc(p.name)} from basket">Remove</button></div>
       <strong>${money(p.price * b.qty)}</strong></div>`; }).join("")
@@ -80,8 +83,9 @@ function renderBag(){
   save();
 }
 function addToBasket(p, o, size, qty = 1){
-  const ex = basket.find(b => b.id === p.id && b.o === o && b.size === size);
-  if (ex) ex.qty = Math.min(ex.qty + qty, 20); else basket.push({ id: p.id, o, size, qty: Math.min(qty, 20) });
+  const id = p.baseId || p.id, bo = (p.baseO || 0) + o;   // basket and checkout use the base product and its colour number
+  const ex = basket.find(b => b.id === id && b.o === bo && b.size === size);
+  if (ex) ex.qty = Math.min(ex.qty + qty, 20); else basket.push({ id, o: bo, size, qty: Math.min(qty, 20) });
   renderBag();
   const n = count();
   say(`Added ${p.name}${p.options.length > 1 ? ", " + p.options[o].name : ""}, ${size}. Your basket has ${n} item${n === 1 ? "" : "s"}.`);
@@ -119,7 +123,10 @@ $("checkout").addEventListener("click", async () => {
 renderBag();
 
 /* ---------- Product cards (shop, category and home pages) ---------- */
-const productUrl = (p, o) => `/products/${p.id}${o && p.options.length > 1 ? "?colour=" + slug(o.name) : ""}`;
+const productUrl = (p, o) => {
+  if (!p.baseId) p = itemFor(p.id, o ? Math.max(0, p.options.indexOf(o)) : 0) || p;
+  return `/products/${p.id}${o && p.options.length > 1 && p.options.includes(o) ? "?colour=" + slug(o.name) : ""}`;
+};
 const state = {};   // per product id: {o, s, v, added}
 const st = p => state[p.id] || (state[p.id] = { o: 0, s: -1, v: 0, added: false });
 function card(p, opts = {}){
@@ -136,7 +143,7 @@ function card(p, opts = {}){
       ${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}</div>
     <div class="body">
       <h3><a href="${url}">${esc(p.name)}</a></h3>
-      <p>${esc(p.text)}</p>
+      ${p.listEach ? "" : `<p>${esc(p.text)}</p>`}
       ${p.options.length > 1 ? `<span class="lbl">Colour: <span class="chosen">${esc(o.name)}</span></span>
         <div class="swatches" role="group" aria-label="Colour">${p.options.map((x, j) => `<button type="button" class="sw" style="--c1:${esc(x.c1)};${x.c2 ? `--c2:${esc(x.c2)}` : ""}" aria-pressed="${j === S.o}" aria-label="${esc(x.name)}" title="${esc(x.name)}" data-j="${j}"></button>`).join("")}</div>` : ""}
       <span class="lbl">${one ? "Size" : "Choose a size"}</span>
@@ -152,7 +159,7 @@ function cardGrid(el, list, opts = {}){
   const draw = () => { el.innerHTML = list().map(p => card(p, opts)).join("") || `<p class="empty">Nothing here right now. <a href="/shop">See all products</a>.</p>`; };
   el.addEventListener("click", e => {
     const c = e.target.closest(".card"); if (!c) return;
-    const p = byId(c.dataset.id), S = st(p);
+    const p = itemById(c.dataset.id), S = st(p);
     const refocus = sel => el.querySelector(`.card[data-id="${p.id}"] ${sel}`)?.focus();
     const th = e.target.closest(".th"), sw = e.target.closest(".sw"), sz = e.target.closest(".sz"), add = e.target.closest(".add");
     if (th) { S.v = +th.dataset.v; draw(); refocus(`.th[data-v="${th.dataset.v}"]`); }
@@ -172,15 +179,19 @@ function cardGrid(el, list, opts = {}){
 const stockReq = fetch("/.netlify/functions/stock").then(r => r.ok ? r.json() : { soldOut: [] }).catch(() => ({ soldOut: [] }));
 const ready = Promise.all([fetch("/products.json").then(r => r.json()), stockReq]).then(([d, s]) => {
   PRODUCTS = d.products;
+  ITEMS = PRODUCTS.flatMap(p => p.listEach
+    ? p.options.map((o, j) => ({ ...p, id: p.id + "-" + slug(o.name), baseId: p.id, baseO: j, options: [o], feature: false,
+        tag: j === 0 ? p.tag : "", colour: o.name, name: (p.eachName || "{colour} " + p.name).replace("{colour}", o.name) }))
+    : [{ ...p, baseId: p.id, baseO: 0 }]);
   soldSet = new Set(Array.isArray(s.soldOut) ? s.soldOut : []);
   renderBag();
-  return PRODUCTS;
+  return ITEMS;
 });
 
 /* ---------- Finished payment, visit counter ---------- */
 if (location.hash === "#thanks") { basket = []; save(); renderBag(); $("thanks").hidden = false; }
 try { if (!sessionStorage.getItem("eire-seen")) { sessionStorage.setItem("eire-seen", "1"); navigator.sendBeacon?.("/.netlify/functions/hit", ""); } } catch (e) {}
 
-window.Eire = { esc, money, slug, IMG, CATS, path, ready, byId, isOut, addToBasket, openBag, say, card, cardGrid, productUrl,
+window.Eire = { esc, money, slug, IMG, CATS, path, ready, byId, itemFor, isOut, addToBasket, openBag, say, card, cardGrid, productUrl,
   get products(){ return PRODUCTS; } };
 })();
